@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#7a92c7">
   <meta name="referrer" content="no-referrer">
   <title>Cupstring · 语音</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OgxnLcpdSajypBWYswwVPTEtjSKp/fFMw3LAQUG1lr0='; style-src 'sha256-zlmXynaCHhH+qFUxedQJYNYP6LoIk5/d7/Up15HtrQY='; connect-src wss://cupstring-voice.pages.dev/signal/v1; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KYBB35WnEJHT7XAjyFNGD729LQyfI8t8T9sNTrzY9ag='; style-src 'sha256-rMy1u9IG7SM29zRkzLwcplwGBXsyb6KukTZLtAIEFEU='; connect-src wss://cupstring-voice.pages.dev/signal/v1; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex">
   <style>/* Cupstring · 光弦 */
 html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden}
@@ -269,7 +269,10 @@ time{font-variant-numeric:tabular-nums;font-size:clamp(29px,9cqw,37px);font-weig
 .air-pairing p{max-width:315px;font-size:15px;margin:0;line-height:1.6;color:var(--sub)}
 #code{font-size:clamp(33px,10.4cqw,44px);line-height:1.2;font-weight:500;letter-spacing:.16em;padding-left:.16em;font-variant-numeric:tabular-nums}
 #code:empty{display:none}
-#disconnect{font-size:15px;width:100%;margin-top:7px;color:var(--sub)}
+#reconnect{max-width:215px;margin-top:5px}
+#disconnect,#forgetMac{font-size:15px;width:100%;min-height:44px;margin-top:4px;color:var(--sub)}
+#forgetMac{margin:0}
+.air-help{overscroll-behavior:contain;overflow-y:auto;touch-action:pan-y}
 .air-phone:is([data-mode=connect],[data-mode=verify],[data-mode=closed],[data-mode=failed]){--y:40%}
 .air-phone[data-mode=closed] .air-pin{background:transparent;border:1.5px solid currentColor;box-shadow:none}
 .air-phone[data-mode=request] .air-feedback{opacity:1}
@@ -444,6 +447,7 @@ time{font-variant-numeric:tabular-nums;font-size:clamp(29px,9cqw,37px);font-weig
         <h1 id="title">正在连接 Mac</h1>
         <div id="code"></div>
         <p id="hint">请保持手机和 Mac 在同一 Wi-Fi 下。</p>
+        <button class="air-done" id="reconnect" type="button" hidden>重新连接</button>
       </section>
       <div class="air-recovery" id="recovery" hidden>
         <div class="air-message"><strong></strong><span></span></div>
@@ -455,9 +459,11 @@ time{font-variant-numeric:tabular-nums;font-size:clamp(29px,9cqw,37px);font-weig
       <h2 id="helpTitle">在 Mac 上查看文字</h2>
       <p>按住手机下半屏说话，松手发到 Mac。左上滑后松手取消，右上滑后松手发送。每段最长 60 秒。</p>
       <p id="polishHelp">配对后可选择是否自动润色。</p>
+      <p id="deviceHelp"></p>
       <p>扫码网页由 GitHub 或 Cloudflare 提供。Cloudflare 仅转发加密的配对信息。录音通过 WebRTC 在局域网内直传，由 Mac 上的千问识别。未发送的录音只保留在本页内存中。</p>
       <button type="button" class="air-done" id="done">知道了</button>
       <button type="button" id="disconnect">断开连接</button>
+      <button type="button" id="forgetMac" hidden>忘记这台 Mac</button>
     </dialog>
   </article>
 </main>
@@ -474,6 +480,154 @@ let approved = false, closed = false, manualTheme = false;
 const agents = new Map([['codex','Codex'], ['claude','Claude Code'], ['deepseek','DeepSeek Harness']]);
 // The page remembers a manual opt-out, even if the Mac refreshes its catalog.
 let offer = null, preferPolish = true;
+
+let saved, pending, connectedID, retryTimer, probeTimer, releaseTimer;
+let generation = 0, attempts = 0, resumeOnShow = false, forgetting = false;
+const retryDelays = [700, 1500, 3000, 5500, 9000, 12000];
+const returnHelp = '请确认 Mac 已开启「语音」，两台设备在同一 Wi-Fi 下。若已取消配对，请重新扫码。';
+
+function importVoiceKey(secret) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(secret)) throw Error();
+    const bytes = Uint8Array.from(atob(secret.replaceAll('-', '+').replaceAll('_', '/') + '='), c => c.charCodeAt(0));
+    return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+
+// One Mac per browser and website. Only a non-exportable CryptoKey is written.
+// Conditional updates keep an older tab from deleting a more recent pairing.
+function deviceStore(change) {
+    return new Promise((resolve, reject) => {
+        const open = indexedDB.open('cupstring-voice', 1);
+        let transaction, expired = false;
+        const timer = setTimeout(() => {
+            expired = true;
+            try { transaction?.abort(); } catch {}
+            reject(Error());
+        }, 3500);
+        const fail = () => { clearTimeout(timer); reject(Error()); };
+        open.onupgradeneeded = () => open.result.createObjectStore('device');
+        open.onerror = fail;
+        open.onsuccess = () => {
+            const db = open.result;
+            if (expired) return db.close();
+            try {
+                transaction = db.transaction('device', change ? 'readwrite' : 'readonly');
+                const store = transaction.objectStore('device');
+                const read = store.get('mac');
+                let value;
+                read.onsuccess = () => {
+                    value = read.result;
+                    if (!change) return;
+                    const next = change(value);
+                    if (next === value) return;
+                    try {
+                        if (next) store.put(next, 'mac');
+                        else store.delete('mac');
+                    } catch { transaction.abort(); }
+                    value = next;
+                };
+                transaction.onabort = fail;
+                transaction.oncomplete = () => { clearTimeout(timer); resolve(value); };
+            } catch { fail(); }
+            finally { db.close(); }
+        };
+    });
+}
+
+function validDevice(device) {
+    return /^[a-f0-9]{32}$/.test(device?.id) && Number.isSafeInteger(device.expires) &&
+        device.expires * 1000 > Date.now() && device.key instanceof CryptoKey &&
+        device.key.algorithm.name === 'AES-GCM' && device.key.algorithm.length === 256 && !device.key.extractable;
+}
+
+function deviceInfo() {
+    const known = validDevice(saved);
+    $('forgetMac').hidden = !known || (!closed && (!approved || saved.id !== connectedID));
+    $('forgetMac').textContent = closed ? '从此浏览器移除' : '忘记这台 Mac';
+    $('reconnect').hidden = !closed || !known || document.body.dataset.phase !== 'closed';
+    const code = known ? saved.id.slice(-6).toUpperCase() : '';
+    $('deviceHelp').textContent = known && (closed || connectedID === saved.id)
+        ? '语音设备 ' + code + ' · 授权至 ' + new Date(saved.expires * 1000).toLocaleDateString('zh-CN') +
+            '。' + (closed ? '离线移除后，请在 Mac 菜单栏取消对应配对。' : '收藏本页，下次用此浏览器打开即可重连。')
+        : approved ? '仅本次连接有效。下次扫码时可在 Mac 上选择「记住此设备」。'
+        : '首次扫码可在 Mac 上选择「记住此设备」。请只在自己的手机上使用。';
+}
+
+async function enroll(device, current) {
+    const {id, expires, secret} = device;
+    pending = {};
+    let previous, wrote = false;
+    try {
+        const next = {id, expires, key: await importVoiceKey(secret), polish: preferPolish};
+        if (!validDevice(next) || current !== generation) throw Error();
+        await deviceStore(old => {
+            if (current !== generation) return old;
+            previous = old;
+            wrote = true;
+            return next;
+        });
+        // Read back the structured clone before telling the Mac to trust it.
+        const check = await deviceStore();
+        if (!validDevice(check) || check.id !== id) throw Error();
+        if (current !== generation) throw Error();
+        pending = {next, previous};
+        channel.send(JSON.stringify({type: 'enroll', id}));
+        arm(8000, '无法确认设备是否已保存，请在 Mac 菜单栏检查配对。');
+    } catch {
+        if (wrote) deviceStore(old => old?.id === id ? previous : old).catch(() => {});
+        if (current !== generation) return;
+        pending = null;
+        enable('浏览器无法保存授权，本次仍可使用。');
+    }
+}
+
+function enable(note = '') {
+    approved = true;
+    attempts = 0;
+    $('code').textContent = '';
+    ready(note);
+}
+
+async function forgetLocal(device, both) {
+    if (both) {
+        // The Mac closes its channel immediately after the acknowledgement.
+        // Do not let a late close race the IndexedDB transaction.
+        saved = null;
+        finish('已取消语音配对。要再次连接，请重新扫码。');
+    }
+    const removal = generation;
+    try {
+        await deviceStore(old => old?.id === device.id ? null : old);
+        if (removal !== generation || both) return;
+        saved = null;
+        state('closed', '已从浏览器移除', '请在 Mac 菜单栏取消对应的语音配对。');
+    } catch {
+        if (removal !== generation) return;
+        state('closed', '连接已结束', both ? 'Mac 已取消配对。请清除此网站的数据。' : '移除失败，请清除此网站的数据。');
+    } finally {
+        if (removal === generation) forgetting = false;
+    }
+}
+
+$('forgetMac').onclick = () => {
+    if (!saved || forgetting || (!closed && connectedID !== saved.id)) return;
+    const button = $('forgetMac');
+    if (!button.dataset.confirm) {
+        button.dataset.confirm = 'yes';
+        button.textContent = closed ? '确认从此浏览器移除' : '确认取消语音配对';
+        return;
+    }
+    $('privacy').close();
+    forgetting = true;
+    clearTimeout(retryTimer);
+    resumeOnShow = false;
+    if (closed) return forgetLocal(saved, false);
+    approved = false;
+    clearTimeout(probeTimer);
+    state('connect', '正在取消配对', '请稍候。');
+    arm(8000, '请在 Mac 菜单栏确认是否已取消配对。');
+    try { channel.send(JSON.stringify({type:'forget', id:saved.id})); }
+    catch { finish('请在 Mac 菜单栏取消语音配对。'); }
+};
 
 function renderPolish() {
     const toggle = $('autoPolish'), detail = $('disclosure');
@@ -503,6 +657,10 @@ $('autoPolish').onclick = () => {
     if (active || !approved || document.body.dataset.phase !== 'ready') return;
     if (!offer) return $('info').click();
     preferPolish = !preferPolish;
+    if (connectedID && saved) {
+        const id = connectedID, polish = preferPolish;
+        deviceStore(old => old?.id === id ? {...old, polish} : old).catch(() => {});
+    }
     ready();
 };
 
@@ -523,11 +681,20 @@ scheme.addEventListener('change', e => { if (!manualTheme) setNight(e.matches); 
 $('info').onclick = () => {
     if (active || $('privacy').open) return;
     $('info').setAttribute('aria-expanded', 'true');
+    delete $('forgetMac').dataset.confirm;
+    deviceInfo();
     $('privacy').showModal();
 };
 $('privacy').onclose = () => $('info').setAttribute('aria-expanded', 'false');
 $('done').onclick = () => $('privacy').close();
-$('disconnect').onclick = () => { $('privacy').close(); finish(); };
+$('disconnect').onclick = () => {
+    $('privacy').close();
+    resumeOnShow = false;
+    clearTimeout(retryTimer);
+    const note = saved ? '语音配对已保留，随时可以重新连接。' : '请在 Mac 上打开「语音」，重新扫码连接。';
+    if (closed) state('closed', '已断开连接', note);
+    else finish(note);
+};
 $('privacy').onclick = e => {
     if (e.target !== $('privacy')) return;
     const r = e.target.getBoundingClientRect();
@@ -552,10 +719,11 @@ function state(phase, title = '', note = '') {
     $('pairing').hidden = approved;
     $('title').textContent = title;
     $('hint').textContent = note;
-    $('network').textContent = approved ? 'Mac 已连接' : closed ? '未连接' :
+    $('network').textContent = approved ? 'Mac 已连接' : phase === 'closed' ? '未连接' :
         phase === 'verify' ? '等待确认' : '正在连接 Mac';
     $('info').disabled = $('appearance').disabled = immersive || phase === 'request';
-    $('disconnect').hidden = closed;
+    $('disconnect').hidden = phase === 'closed';
+    deviceInfo();
     $('recovery').hidden = phase !== 'failed';
     action.hidden = !approved || phase === 'failed';
     action.disabled = !approved || (immersive && !recording);
@@ -568,45 +736,123 @@ function state(phase, title = '', note = '') {
     if (!immersive) paint(0);
 }
 
-function finish(note = '请在 Mac 上打开「语音」，重新扫码连接。') {
+function finish(note, retry = false) {
     if (closed) return;
+    const known = validDevice(saved);
     closed = true;
-    approved = false;
-    offer = null;
+    generation++;
+    resumeOnShow = retry && known && !requestID && !retained && !forgetting;
+    approved = forgetting = false;
+    offer = pending = connectedID = null;
     if (requestID) note = '没有收到送达确认，请先在 Mac 上核对文字，避免重复输入。';
     requestID = retained = null;
     discard();
     clearTimeout(timeout);
+    clearTimeout(probeTimer);
+    clearTimeout(retryTimer);
+    clearTimeout(releaseTimer);
     relay?.close();
     channel?.close();
     peer?.close();
+    relay = channel = peer = null;
     $('code').textContent = '';
     if ($('privacy').open) $('privacy').close();
-    state('closed', '连接已结束', note);
+    if (resumeOnShow && !document.hidden && attempts < retryDelays.length) {
+        state('connect', '正在重连 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
+        retryTimer = setTimeout(reconnect, retryDelays[attempts++]);
+        return;
+    }
+    state('closed', resumeOnShow ? '暂时未连接' : '连接已结束', note ||
+          (known ? returnHelp : '请在 Mac 上打开「语音」，重新扫码连接。'));
 }
+
+function reconnect() {
+    if (!closed || document.hidden || forgetting) return;
+    clearTimeout(retryTimer);
+    closed = resumeOnShow = false;
+    state('connect', '正在重连 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
+    startConnection();
+}
+$('reconnect').onclick = () => { attempts = 0; reconnect(); };
+
+function foreground() {
+    if (document.hidden) return;
+    clearTimeout(releaseTimer);
+    if (closed && resumeOnShow) {
+        attempts = 0;
+        reconnect();
+    } else if (approved && connectedID && !active && !requestID && !retained) {
+        clearTimeout(probeTimer);
+        probeTimer = setTimeout(() => finish(null, true), 4500);
+        try { channel.send(JSON.stringify({type:'ping'})); }
+        catch { finish(null, true); }
+    }
+}
+
+// A short app switch should not have to warm the model again. If the user
+// reopens this site in another tab, release an idle background connection.
+function releaseIfHidden() {
+    if (document.hidden && approved && connectedID && !requestID && !retained) finish(null, true);
+}
+function background() {
+    clearTimeout(probeTimer);
+    clearTimeout(releaseTimer);
+    if (approved && connectedID) releaseTimer = setTimeout(releaseIfHidden, 12000);
+}
+let tabs;
+try {
+    tabs = new BroadcastChannel('cupstring-voice');
+    tabs.onmessage = event => { if (event.data === 'open') releaseIfHidden(); };
+} catch { /* Storage-restricted browsers can still pair once. */ }
 
 function ready(note = '') {
     clearTimeout(timeout);
     requestID = retained = null;
+    if (document.hidden && connectedID) background();
     state('ready', '', note);
-    if (note) dismiss = setTimeout(() => { $('feedback').textContent = statusLine.textContent = ''; }, 2600);
+    if (note) dismiss = setTimeout(() => { $('feedback').textContent = statusLine.textContent = ''; }, 3200);
 }
 
 function receive(msg) {
     if (closed) return;
-    if (msg.type === 'verify' && !approved && !$('code').textContent && /^\d{6}$/.test(msg.code)) {
+    if (msg.type === 'pong' && approved && connectedID) {
+        clearTimeout(probeTimer);
+    } else if (msg.type === 'idle' && approved && connectedID && !requestID) {
+        finish('已暂停连接，点「重新连接」即可继续使用。', document.hidden);
+    } else if (msg.type === 'enrolled' && pending?.next && msg.id === pending.next.id) {
+        const {previous, next} = pending;
+        pending = null;
+        if (msg.saved === true) {
+            saved = next;
+            connectedID = next.id;
+            enable('已记住此浏览器。收藏本页，下次打开即可重连。');
+        } else {
+            deviceStore(old => old?.id === next.id ? previous : old).catch(() => {});
+            enable('Mac 未保存授权，本次仍可使用。');
+        }
+    } else if (msg.type === 'forgotten' && forgetting && saved && msg.id === connectedID) {
+        if (msg.saved === true) forgetLocal(saved, true);
+        else {
+            forgetting = false;
+            enable('取消配对失败，请在 Mac 上重试。');
+        }
+    } else if (msg.type === 'verify' && !connectedID && !approved && !$('code').textContent && /^\d{6}$/.test(msg.code)) {
         $('code').textContent = msg.code;
-        state('verify', '核对配对码', '请在 Mac 上确认这六位数字，确认后才可录音。');
+        state('verify', '核对配对码', '请在 Mac 上确认这六位数字。选择「记住此设备」后可免扫码重连。');
         arm(95000, '未在 Mac 上确认，请重新扫码。');
-    } else if (msg.type === 'warming' && $('code').textContent && !approved) {
+    } else if (msg.type === 'warming' && ($('code').textContent || connectedID) && !approved) {
         state('warming', 'Mac 正在准备录音', '已建立局域网直连，正在预热本机千问。');
         arm(95000, 'Mac 的千问未能就绪，请检查语音环境。');
-    } else if (msg.type === 'ready' && $('code').textContent && !approved) {
-        approved = true;
-        $('code').textContent = '';
+    } else if (msg.type === 'ready' && ($('code').textContent || connectedID) && !approved && !forgetting) {
         applyOffer(msg.polish);
         if (!manualTheme && typeof msg.night === 'boolean') setNight(msg.night);
-        ready();
+        if (!connectedID && msg.remember) {
+            $('code').textContent = '';
+            state('connect', '正在保存语音配对', '只在当前浏览器和网页入口生效。');
+            enroll(msg.remember, generation);
+        } else enable(connectedID ? '已重连 Mac' : '');
+    } else if (msg.type === 'settings' && !approved && (pending || forgetting)) {
+        applyOffer(msg.polish);
     } else if (msg.type === 'settings' && approved) {
         const previous = offer?.id;
         applyOffer(msg.polish);
@@ -656,75 +902,104 @@ function arm(ms, reason) {
     timeout = setTimeout(() => finish(reason), ms);
 }
 
-async function connect() {
+function startConnection() {
+    const current = ++generation;
+    connect(current).catch(() => {
+        if (current === generation) finish(saved ? returnHelp : '浏览器无法建立连接。请重新扫码。', !!saved);
+    });
+}
+
+async function connect(current) {
+    const hasFragment = !!location.hash;
     const invite = /^#v1\.([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/.exec(location.hash);
     history.replaceState(null, '', location.pathname);
     if (window.top !== window.self) return finish('请在浏览器中直接打开配对网页。');
     if (!invite) {
-        closed = true;
-        return state('closed', '请扫描配对码', '在 Mac 上打开 Cupstring 的「语音」页，再用手机相机扫码。');
+        const device = hasFragment ? null : await deviceStore().catch(() => null);
+        if (current !== generation) return;
+        if (!validDevice(device)) {
+            if (device) deviceStore(old => old?.id === device.id ? null : old).catch(() => {});
+            saved = null;
+            closed = true;
+            return state('closed', device ? '授权已过期' : '请扫描配对码', '在 Mac 上打开 Cupstring 的「语音」页，再用手机相机扫码。');
+        }
+        saved = device;
+        connectedID = saved.id;
+        preferPolish = saved.polish !== false;
+        if (document.hidden) return finish(null, true);
+        tabs?.postMessage('open');
+        state('connect', '正在重连 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
     }
     if (!isSecureContext || !window.crypto?.subtle || !window.RTCPeerConnection ||
         !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) {
         return finish('需要支持网页录音和 WebRTC 的安全环境。请用 Safari 或 Chrome 扫码。');
     }
-    const [, room, secret] = invite;
-    const bytes = Uint8Array.from(atob(secret.replaceAll('-', '+').replaceAll('_', '/') + '='), c => c.charCodeAt(0));
-    const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
-    const aad = role => encoder.encode('Cupstring/voice/1/' + room + '/' + role);
+    const returning = !invite;
+    const room = returning ? connectedID : invite[1];
+    const key = returning ? saved.key : await importVoiceKey(invite[2]);
+    if (current !== generation) return;
     // Never accept a signaling address supplied by the QR, URL parameters or another frame.
     const local = location.protocol === 'http:' && location.hostname === '127.0.0.1';
-    if (local) {
-        relay = new WebSocket('ws://' + location.host + '/signal/' + room);
-    } else {
-        relay = new WebSocket('wss://cupstring-voice.pages.dev/signal/v1', 'cupstring.v1.' + room);
-    }
-    relay.binaryType = 'arraybuffer';
-    arm(25000, '直连超时。请确认两台设备在同一 Wi-Fi，并允许本地网络访问。');
+    const ws = relay = local
+        ? new WebSocket('ws://' + location.host + '/signal/' + room)
+        : new WebSocket('wss://cupstring-voice.pages.dev/signal/v1', (returning ? 'cupstring.r1.' : 'cupstring.v1.') + room);
+    ws.binaryType = 'arraybuffer';
+    arm(25000, returning ? returnHelp : '直连超时。请确认两台设备在同一 Wi-Fi，并允许本地网络访问。');
     let answered = false;
-    peer = new RTCPeerConnection({iceServers: []});
-    peer.onconnectionstatechange = () => {
-        if (['disconnected', 'failed', 'closed'].includes(peer.connectionState)) finish();
+    const rtc = peer = new RTCPeerConnection({iceServers: []});
+    const dropped = () => {
+        if (current === generation) finish(null, !!connectedID);
     };
-    peer.ondatachannel = event => {
-        if (closed || channel || event.channel.label !== 'cupstring-voice-v1') {
+    rtc.onconnectionstatechange = () => {
+        if (['disconnected', 'failed', 'closed'].includes(rtc.connectionState)) dropped();
+    };
+    rtc.ondatachannel = event => {
+        if (current !== generation || channel || event.channel.label !== 'cupstring-voice-v1') {
             event.channel.close();
             return;
         }
         channel = event.channel;
         channel.onmessage = event => {
+            if (current !== generation) return;
             try { receive(JSON.parse(event.data)); } catch { finish('收到无效的控制消息。'); }
         };
-        channel.onclose = () => finish();
-        channel.onerror = () => finish();
+        channel.onclose = channel.onerror = dropped;
     };
-    relay.onerror = () => {
-        if (!answered) finish('无法连接配对服务。请检查网络，或在 Mac 上切换到「文字」。');
+    ws.onerror = () => {
+        if (!answered && current === generation)
+            finish(returning ? returnHelp : '无法连接配对服务。请检查网络，或在 Mac 上切换到「文字」。', returning);
     };
-    relay.onclose = () => {
-        if (!answered) finish('配对码已失效或正在使用，请扫描新二维码。');
+    ws.onclose = () => {
+        if (!answered && current === generation)
+            finish(returning ? returnHelp : '配对码已失效或正在使用，请扫描新二维码。', returning);
     };
-    relay.onmessage = async event => {
-        if (event.data === 'done' && answered) return;
+    ws.onmessage = async event => {
+        if (current !== generation || (event.data === 'done' && answered)) return;
         try {
             if (answered || !(event.data instanceof ArrayBuffer) || event.data.byteLength > 24576) throw Error();
-            const packet = new Uint8Array(event.data);
+            const data = new Uint8Array(event.data);
+            const challenge = Array.from(data.subarray(0, 16), n => n.toString(16).padStart(2, '0')).join('');
+            const packet = returning ? data.subarray(16) : data;
+            const context = returning ? 'Cupstring/voice/return/1/' + room + '/' + challenge : 'Cupstring/voice/1/' + room;
+            const aad = role => encoder.encode(context + '/' + role);
             const offer = await crypto.subtle.decrypt(
                 {name: 'AES-GCM', iv: packet.subarray(0, 12), additionalData: aad('offer')},
                 key, packet.subarray(12));
-            await peer.setRemoteDescription({type: 'offer', sdp: new TextDecoder().decode(offer)});
-            const answer = await peer.createAnswer();
-            await peer.setLocalDescription(answer);
+            if (current !== generation) return;
+            await rtc.setRemoteDescription({type: 'offer', sdp: new TextDecoder().decode(offer)});
+            const answer = await rtc.createAnswer();
+            await rtc.setLocalDescription(answer);
             const iv = crypto.getRandomValues(new Uint8Array(12));
             const payload = await crypto.subtle.encrypt(
                 {name: 'AES-GCM', iv, additionalData: aad('answer')}, key, encoder.encode(answer.sdp));
+            if (current !== generation) return;
             const result = new Uint8Array(12 + payload.byteLength);
             result.set(iv);
             result.set(new Uint8Array(payload), 12);
-            relay.send(result);
+            ws.send(result);
             answered = true;
         } catch {
-            finish('配对验证失败。请重新扫描自己 Mac 上的二维码。');
+            if (current === generation) finish('配对验证失败。请重新扫描自己 Mac 上的二维码。');
         }
     };
 }
@@ -914,7 +1189,7 @@ function flush(item) {
     active = null;
     const blob = new Blob(item.parts);
     item.parts.length = 0;
-    sendFile(blob, item.mime, item.polishID).catch(() => finish('传输失败，请重新扫码。'));
+    sendFile(blob, item.mime, item.polishID).catch(() => finish('传输失败，请检查连接。'));
 }
 
 function endCapture(item) {
@@ -1056,12 +1331,16 @@ window.addEventListener('blur', () => {
     if (active && !active.send) cancel('页面失去焦点，录音未发送。');
 });
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden && active) cancel('切到后台，录音已取消，未发送。');
+    if (!document.hidden) return foreground();
+    if (active) cancel('切到后台，录音已取消，未发送。');
+    background();
 });
-window.addEventListener('pagehide', () => finish());
+window.addEventListener('pagehide', () => finish(null, !!connectedID));
+window.addEventListener('pageshow', e => { if (e.persisted) foreground(); });
+window.addEventListener('online', () => { if (closed && resumeOnShow) foreground(); });
 setNight(scheme.matches);
 state('connect', '正在连接 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
-connect().catch(() => finish('浏览器无法建立连接。请重新扫码。'));
+startConnection();
 </script>
 </body>
 </html>

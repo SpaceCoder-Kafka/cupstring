@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#7a92c7">
   <meta name="referrer" content="no-referrer">
   <title>Cupstring · 语音</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KYBB35WnEJHT7XAjyFNGD729LQyfI8t8T9sNTrzY9ag='; style-src 'sha256-rMy1u9IG7SM29zRkzLwcplwGBXsyb6KukTZLtAIEFEU='; connect-src wss://cupstring-voice.pages.dev/signal/v1; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OTvi5MNQ/HiUooGR8sJap+7XPpjHP5IvKnAN+J4D+FE='; style-src 'sha256-rMy1u9IG7SM29zRkzLwcplwGBXsyb6KukTZLtAIEFEU='; connect-src wss://cupstring-voice.pages.dev/signal/v1; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex">
   <style>/* Cupstring · 光弦 */
 html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden}
@@ -475,6 +475,7 @@ const phone = $('phone'), action = $('action'), statusLine = $('status');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const scheme = matchMedia('(prefers-color-scheme: dark)');
 const encoder = new TextEncoder();
+const invitePattern = /^#v1\.([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/;
 let peer, channel, relay, active, requestID, timeout, dismiss, retained;
 let approved = false, closed = false, manualTheme = false;
 const agents = new Map([['codex','Codex'], ['claude','Claude Code'], ['deepseek','DeepSeek Harness']]);
@@ -911,7 +912,7 @@ function startConnection() {
 
 async function connect(current) {
     const hasFragment = !!location.hash;
-    const invite = /^#v1\.([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/.exec(location.hash);
+    const invite = invitePattern.exec(location.hash);
     history.replaceState(null, '', location.pathname);
     if (window.top !== window.self) return finish('请在浏览器中直接打开配对网页。');
     if (!invite) {
@@ -1338,6 +1339,22 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => finish(null, !!connectedID));
 window.addEventListener('pageshow', e => { if (e.persisted) foreground(); });
 window.addEventListener('online', () => { if (closed && resumeOnShow) foreground(); });
+window.addEventListener('hashchange', () => {
+    // A camera scan can reuse this document and only change the fragment.
+    // Never replace a live session or discard a recording on navigation.
+    if (!location.hash) return;
+    if (!invitePattern.test(location.hash) || approved || pending || forgetting || active || requestID || retained) {
+        history.replaceState(null, '', location.pathname);
+        return;
+    }
+    if (!closed) finish();
+    clearTimeout(retryTimer);
+    closed = resumeOnShow = false;
+    saved = null;
+    attempts = 0;
+    state('connect', '正在连接 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
+    startConnection();
+});
 setNight(scheme.matches);
 state('connect', '正在连接 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
 startConnection();

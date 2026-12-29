@@ -1,6 +1,1067 @@
 <!doctype html>
-<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Cupstring · 语音</title>
-<style>body{font:17px/1.7 system-ui;color:#303448;background:#f2f3fc;margin:14vh auto;max-width:28rem;padding:0 8vw}h1{font-size:1.55rem}</style>
-<h1>Cupstring · 语音</h1><p>请在 Mac 上打开 Cupstring，选择「语音」，再用手机扫描配对码。</p>
-<p>Open Voice in Cupstring on your Mac and scan the pairing code with your phone.</p></html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#7a92c7">
+  <meta name="referrer" content="no-referrer">
+  <title>Cupstring · 语音</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OgxnLcpdSajypBWYswwVPTEtjSKp/fFMw3LAQUG1lr0='; style-src 'sha256-zlmXynaCHhH+qFUxedQJYNYP6LoIk5/d7/Up15HtrQY='; connect-src wss://cupstring-voice.pages.dev/signal/v1; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <style>/* Cupstring · 光弦 */
+html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden}
+html{background:#7a92c7}
+body{position:fixed;inset:0}
+#cs-air{height:100%;height:100dvh;margin:auto}
+.air-phone,.air-phone *{box-sizing:border-box}
+.air-phone{
+  --text:#fff;--y:46%;--rise:0px;
+  --safe:40px;
+  width:100%;height:100%;position:relative;isolation:isolate;
+  overflow:hidden;overflow:clip;container:cs-in / size;
+  color:var(--type);background:var(--sky);
+  font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  text-align:left;letter-spacing:0;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+}
+/* Keep both palettes available on WebKit versions without light-dark(). */
+@supports (height:100dvh){.air-phone{--safe:max(clamp(32px,7.1dvh,55px),calc(env(safe-area-inset-bottom,0px) + 17px))}}
+.air-phone[data-theme=day]{
+  color-scheme:light;
+  --sky:#899ed3; --sky-top:#657fb6; --cloud:#f8ccd3eb;
+  --east:#f4d2d6; --sky-mid:#b9b5da; --sky-end:#ece2ef;
+  --type:#353252; --sub:#554d78; --lavender:#9a8ded;
+  --peach:#ffbd95; --pink:#fbd3e2; --sheet:#fffcff;
+  --key:#49407a; --on:#fff; --record-ink:#393454;
+  --confirm:#534b89; --veil:#7971af42; --haze:#ffe7f033;
+  --light-fog:#fff7fca8; --sky-halo:#9eafed4d; --quiet-top:#c4d2f0cc;
+  --quiet-mid:#e2dff6dc; --quiet-low:#f5e4efdb; --quiet-end:#f9ebf4e6;
+  --pin:#fff; --cup-shadow:#5b457636; --string-glow:#fff9;
+  --shade:#696da6; --cup-back:#fbfbff; --cup-light:#e4e4fa;
+  --cup-mid:#bfc3eb; --cup-reflection:#efe7f8; --cup-edge:#fcf8ff;
+  --cup-deep:#7586c1; --cup-inside:#a0abe1; --cup-tint:#d6cde7;
+  --cup-rim:#fae6eb; --fiber-start:#ffffff; --fiber-left:#fffaff;
+  --fiber-right:#fff6f8; --fiber-end:#fffef9; --live-left:#9a85ef;
+  --live-center:#f8a9c7; --live-right:#ffb885; --wave-blue:#5376cc;
+  --wave-middle:#9a60b2; --bead-stroke:#9b65aeaa; --bead-shadow:#9670c388;
+  --wave-indigo:#6c58ba; --wave-pink:#d65c8c; --wave-orange:#cd754a;
+  --wave-glow:#9759c45c; --record-dot:#c74766; --record-glow:#e74a7170;
+  --guide-edge:#ffffffad; --guide-glass:#fffdff87; --guide-cancel:#913857;
+  --guide-send:#494281; --key-glass:#fffcffdf; --key-shadow:#7159961a;
+  --key-text:#392f61; --cancel-text:#fff; --cancel-chip:#a9365a;
+  --send-text:#fff; --send-chip:#544789; --cancel-key:#fff8fbef;
+  --send-key-text:#514283; --send-key:#fffaf5eb; --cancel-note:#983055;
+  --send-note:#504581; --check:#fff;
+}
+.air-phone[data-theme=night]{
+  color-scheme:dark;
+  --sky:#172248; --sky-top:#18244e; --cloud:#5c477eeb;
+  --east:#322643; --sky-mid:#322e5f; --sky-end:#14162b;
+  --type:#f4f2ff; --sub:#ccc5ef; --lavender:#794bf3;
+  --peach:#fca451; --pink:#ef8ac5; --sheet:#252744;
+  --key:#c8bffa; --on:#202141; --record-ink:#fffcff;
+  --confirm:#fff; --veil:#a182e832; --haze:#eb9dd523;
+  --light-fog:transparent; --sky-halo:#3529523b; --quiet-top:#17171e;
+  --quiet-mid:#141418; --quiet-low:#131316; --quiet-end:#121215;
+  --pin:#e9dfff; --cup-shadow:#130d2b5c; --string-glow:#fab3e873;
+  --shade:#142453; --cup-back:#edf1ff; --cup-light:#b5c2f4;
+  --cup-mid:#7d84cd; --cup-reflection:#e1c4df; --cup-edge:#ffddd3;
+  --cup-deep:#2c3965; --cup-inside:#5967a9; --cup-tint:#af93d0;
+  --cup-rim:#ffbcad; --fiber-start:#f5f2ff; --fiber-left:#e3c9ff;
+  --fiber-right:#ffccda; --fiber-end:#ffcf9f; --live-left:#8654f6;
+  --live-center:#ff9ccc; --live-right:#ffa95e; --wave-blue:#9667f8;
+  --wave-middle:#fff; --bead-stroke:#fff4; --bead-shadow:#fff2;
+  --wave-indigo:#cfafff; --wave-pink:#ffaaca; --wave-orange:#ffcd89;
+  --wave-glow:#dcb0fc8c; --record-dot:#ffdedc; --record-glow:#ff9761b5;
+  --guide-edge:#fffbff47; --guide-glass:#19151f91; --guide-cancel:#fffcff;
+  --guide-send:#fffcff; --key-glass:#fff8f9c9; --key-shadow:#33173420;
+  --key-text:#271f36; --cancel-text:#852949; --cancel-chip:#ffebf5;
+  --send-text:#623326; --send-chip:#fff2df; --cancel-key:#ffebf5;
+  --send-key-text:#623326; --send-key:#fff2df; --cancel-note:#ffeaf4;
+  --send-note:#fff2db; --check:#141421;
+}
+[hidden]{display:none!important}
+button{color:inherit;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:44px;appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;font:inherit;letter-spacing:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline-offset:2px}
+button:disabled{cursor:default}
+button:focus-visible{outline:2px solid currentColor}
+svg {display:block;overflow:visible}
+.air-icon{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:is(.air-main,.air-sky,.air-quiet,.air-aura){position:absolute;inset:0}
+.air-main{overflow:hidden;overflow:clip;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.air-sky{background:
+ radial-gradient(ellipse 96% 42% at 93% 59%,var(--cloud),transparent),
+ radial-gradient(ellipse 110% 41% at 4% 1%,var(--sky-top),transparent),
+ linear-gradient(166deg,var(--sky) 5%,var(--sky-mid) 42%,var(--east) 65%,var(--sky-end) 86%)}
+.air-sky::before{content:"";inset:19% -16% 16% -11%;position:absolute;
+ background:radial-gradient(ellipse 25% 35% at 36% 43%,var(--veil),transparent),
+ radial-gradient(ellipse 49% 24% at 74% 40%,var(--haze),transparent)}
+.air-quiet{opacity:0;background:
+   radial-gradient(ellipse 88% 35% at 49% 46%,var(--light-fog) 0%,transparent 94%),
+   radial-gradient(ellipse 92% 55% at 27% -22%,var(--sky-halo),transparent),
+   linear-gradient(163deg,var(--quiet-top) 3%,var(--quiet-mid) 42%,var(--quiet-low) 69%,var(--quiet-end) 98%)}
+.air-head{position:absolute;top:max(clamp(20px,5.4cqh,43px),calc(env(safe-area-inset-top,0px) + 12px));left:9.25%;right:9.25%;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;justify-items:start;color:var(--text);text-shadow:0 1px 10px #292c7352;z-index:4}
+.air-word{font-size:clamp(28px,8.8cqw,36px);line-height:1.22;font-weight:430;letter-spacing:-.026em}
+.air-head .air-device{font-size:clamp(14px,4.17cqw,17px);gap:10px;letter-spacing:.014em;text-shadow:inherit;font-weight:460;border-radius:12px}
+.air-device .air-icon{width:17px;height:17px;margin-left:2px}
+.air-pin{display:block;width:9px;height:9px;background:var(--pin);border-radius:50%;box-shadow:0 0 10px #fff5}
+.air-head .air-theme{grid-area:1 / 2;justify-self:end;margin-right:-11px;width:44px;border-radius:50%;filter:drop-shadow(0 1px 4px #3528655c)}
+.air-device{grid-area:2 / 1}
+.air-polish{grid-area:2 / 2;justify-self:end;gap:9px;font-size:clamp(14px,3.94cqw,16px);font-weight:470;text-shadow:inherit;border-radius:12px}
+.air-switch{position:relative;width:39px;height:23px;border-radius:30px;background:#34396345;box-shadow:inset 0 0 0 1px #fff6}
+.air-switch::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:white;box-shadow:0 1px 4px #25194b36}
+.air-polish[aria-checked=true] .air-switch{background:#6256aa;box-shadow:inset 0 0 0 1px #fff9}
+.air-polish[aria-checked=true] .air-switch::after{transform:translateX(16px)}
+.air-phone[data-night=yes] .air-switch{background-color:#ffffff26}
+.air-phone[data-night=yes] .air-polish[aria-checked=true] .air-switch{background:#977fe4}
+.air-polish[aria-disabled=true] .air-switch{opacity:.6}
+.air-disclosure{grid-column:1/-1;width:100%;text-align:right;font-size:13px;font-weight:480;line-height:1.5;text-wrap:balance;text-shadow:0 1px 6px #24205299}
+@media (prefers-reduced-motion:no-preference) {
+ .air-switch,.air-switch::after{transition:transform .18s ease,background-color .18s ease}
+}
+[data-night="yes"] .air-moon,[data-night="no"] .air-sun{display:none}
+.air-cord{position:absolute;left:0;right:0;top:var(--y);aspect-ratio:412/200;transform:translateY(-50%);pointer-events:none;z-index:2}
+.air-cable{width:100%;height:100%}
+.air-cup{filter:drop-shadow(2px 9px 17px var(--cup-shadow))}
+.air-fibers{filter:drop-shadow(0 1px 7px var(--string-glow))}
+#cs-shade{color:var(--shade)}
+#cs-porcelain stop:nth-child(3){stop-color:var(--cup-back)}
+#cs-porcelain stop:nth-child(4){stop-color:var(--cup-light)}
+#cs-porcelain stop:nth-child(5){stop-color:var(--cup-mid)}
+#cs-porcelain stop:nth-child(6){stop-color:var(--cup-reflection)}
+#cs-porcelain stop:last-child{stop-color:var(--cup-edge)}
+#cs-inside stop:first-child{stop-color:var(--cup-deep)}
+#cs-inside stop:nth-child(2){stop-color:var(--cup-inside)}
+#cs-inside stop:nth-child(3){stop-color:var(--cup-tint)}
+#cs-inside stop:last-child{stop-color:var(--cup-rim)}
+#cs-strand stop:nth-child(1){stop-color:var(--fiber-start)}
+#cs-strand stop:nth-child(2){stop-color:var(--fiber-left)}
+#cs-strand stop:nth-child(3){stop-color:#fff}
+#cs-strand stop:nth-child(4){stop-color:var(--fiber-right)}
+#cs-strand stop:nth-child(5){stop-color:var(--fiber-end)}
+.air-aura{pointer-events:none;isolation:isolate;transform-origin:50% 100%;z-index:1}
+.air-bloom{position:absolute;inset:auto -10% -8%;height:41%;filter:blur(25px);transform-origin:50% 100%;opacity:.94}
+.air-bloom i{position:absolute;display:block;bottom:0;border-radius:50%;transform-origin:center bottom}
+.air-bloom i:first-child{left:-10%;width:72%;height:99%;background:radial-gradient(ellipse 52% 55% at 53% 62%,#bcafff 0%,var(--lavender) 46%,transparent 99%)}
+.air-bloom i:nth-child(2){right:-8%;height:104%;width:80%;background:radial-gradient(ellipse 50% 54% at 49% 60%,#ffddbd 2%,var(--peach) 38%,transparent 98%)}
+.air-bloom i:nth-child(3){left:2%;height:84%;width:79%;background:radial-gradient(ellipse 49% 60% at 56% 73%,#ffeaea 0%,var(--pink) 49%,transparent 93%)}
+.air-floor{position:absolute;bottom:-15%;left:0;right:-12%;height:33%;background:radial-gradient(ellipse closest-side at 50% 58%,#fffffcf2 0%,#fff4fa7a 67%,transparent);filter:blur(20px)}
+.air-phone[data-night=yes] .air-bloom{height:35%;opacity:.76}
+.air-phone[data-immersive] .air-bloom{height:34%;opacity:.88}
+.air-phone[data-immersive] .air-floor{opacity:.66}
+.air-phone[data-immersive] .air-aura{--lavender:var(--live-left);--pink:var(--live-center);--peach:var(--live-right)}
+.air-phone[data-immersive] .air-quiet{opacity:1}
+.air-phone[data-immersive][data-high] .air-head{opacity:0}
+.air-phone[data-immersive] .air-head{opacity:.14;filter:blur(5px);transform:translateY(-3px);pointer-events:none}
+.air-phone[data-immersive] #cs-strand stop:first-child{stop-color:var(--wave-blue)}
+.air-phone[data-immersive] #cs-strand stop:nth-child(3){stop-color:var(--wave-middle)}
+.air-phone[data-immersive] .air-knot circle{stroke:var(--bead-stroke);stroke-width:1.1px}
+.air-phone[data-immersive] .air-knot{filter:drop-shadow(0 0 5px var(--bead-shadow))}
+.air-phone[data-immersive] #cs-strand stop:nth-child(2){stop-color:var(--wave-indigo)}
+.air-phone[data-immersive] #cs-strand stop:nth-child(4){stop-color:var(--wave-pink)}
+.air-phone[data-immersive] #cs-strand stop:last-child{stop-color:var(--wave-orange)}
+.air-phone[data-immersive] .air-fibers{filter:drop-shadow(0 2px 10px var(--wave-glow))}
+.air-phone[data-mode=record] .air-cord{top:calc(49% - var(--rise) * .82)}
+.air-phone[data-high] .air-cable{transform:scaleY(.82)}
+.air-clock,.air-guides,.air-progress,.air-feedback{position:absolute;display:flex;justify-content:center;align-items:center;opacity:0;pointer-events:none;z-index:3;color:var(--record-ink)}
+.air-clock{left:0;right:0;top:calc(33.5% - var(--rise) * .64);transform:translateY(-50%);flex-direction:column;gap:5px}
+.air-runtime{display:flex;gap:10px;align-items:center}
+.air-runtime span{width:7px;height:7px;border-radius:50%;background:var(--record-dot);box-shadow:0 0 8px var(--record-glow)}
+time{font-variant-numeric:tabular-nums;font-size:clamp(29px,9cqw,37px);font-weight:425;letter-spacing:-.015em;line-height:1.2}
+.air-note,.air-feedback{font-size:16px;line-height:1.35}
+.air-note:empty{display:none}
+.air-note{position:absolute;top:calc(100% + 4px);text-align:center}
+[data-high] .air-note{top:auto;bottom:calc(100% + 3px)}
+.air-guides{left:8%;right:8%;top:calc(68.4% - var(--rise));transform:translateY(-50%);justify-content:space-between}
+.air-guides span{display:flex;gap:6px;align-items:center;justify-content:center;min-height:46px;width:37%;border:1px solid var(--guide-edge);background:var(--guide-glass);border-radius:40px;font-weight:500;font-size:16px}
+.air-guides .air-icon{height:19px;width:19px}
+.air-guides .air-left{color:var(--guide-cancel)}
+.air-guides .air-right{color:var(--guide-send)}
+.air-phone[data-mode=record] :is(.air-clock,.air-guides){opacity:1}
+.air-feedback{top:69%;right:8%;left:8%;text-align:center;text-wrap:balance;transform:translateY(-50%);color:var(--sub);font-weight:480}
+.air-feedback:not(:empty){opacity:1}
+.air-hold{position:absolute;inset:50% 3.5% 3%;width:93%;cursor:pointer;touch-action:none;z-index:5;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.air-hold:focus-visible{outline:0}
+.air-hold:focus-visible .air-key{outline:3px solid var(--key);outline-offset:4px}
+.air-key{position:absolute;bottom:calc(var(--safe) - 3cqh);left:50%;width:89%;height:clamp(62px,10.6cqh,76px);display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none;
+  border-radius:100px;transform:translateX(-50%);color:#352d57;
+  font-size:clamp(18px,5.1cqw,20px);font-weight:550;letter-spacing:.025em;line-height:1.4;
+  border:1px solid #ffffffac;background:linear-gradient(165deg,#ffffffe8,#fffbffbc);
+  backdrop-filter:blur(16px);box-shadow:0 9px 30px #4825591a,inset 0 1px 0 #ffffffa6}
+.air-key .air-icon{width:24px;height:24px;stroke-width:1.85}
+.air-key :is(.air-cross,.air-plane){display:none}
+[data-mode=record] .air-key{background:var(--key-glass);box-shadow:0 4px 16px var(--key-shadow),inset 0 1px 0 #fff5;color:var(--key-text)}
+.air-hold:active .air-key{transform:translateX(-50%) scale(.982)}
+[data-zone=cancel] .air-key .air-mic,[data-zone=send] .air-key .air-mic{display:none}
+[data-zone=cancel] .air-key .air-cross,[data-zone=send] .air-key .air-plane{display:block}
+[data-zone=cancel] .air-left{color:var(--cancel-text);background:var(--cancel-chip)}
+[data-zone=send] .air-right{color:var(--send-text);background:var(--send-chip)}
+[data-zone=cancel] .air-key{color:#852949;background:var(--cancel-key)}
+[data-zone=send] .air-key{color:var(--send-key-text);background:var(--send-key)}
+[data-zone=cancel] .air-note{color:var(--cancel-note)}
+[data-zone=send] .air-note{color:var(--send-note)}
+[data-zone=cancel] .air-bloom i:first-child{height:128%;width:96%;background:radial-gradient(ellipse closest-side,#ffe7ed,#fd84b4 49%,#be4eab88 72%,transparent)}
+[data-zone=cancel] .air-bloom i:nth-child(2){opacity:.2}
+[data-zone=send] .air-bloom i:nth-child(2){height:130%;width:93%}
+[data-zone=send] .air-bloom i:first-child{opacity:.34}
+:is([data-mode=busy],[data-mode=ack],[data-mode=leave]) .air-hold{opacity:0;pointer-events:none}
+:is([data-mode=busy],[data-mode=ack],[data-mode=leave]) .air-cord{opacity:0}
+.air-progress{inset:0;gap:10px;font-size:18px;letter-spacing:.01em;font-weight:485;color:var(--record-ink)}
+.air-spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--confirm);border-left-color:transparent}
+.air-progress .air-icon{border-radius:50%;background:var(--confirm);color:var(--check);padding:3px;stroke-width:2.6}
+:is([data-mode=busy],[data-mode=ack]) .air-progress{opacity:1}
+[data-mode=ack] .air-spin,[data-mode=busy] .air-progress .air-icon{display:none}
+[data-mode=busy] .air-bloom{height:39%}
+[data-mode=ack] .air-aura,[data-mode=ack] .air-head{opacity:0}
+.air-wash{position:absolute;z-index:6;inset:101% -22% auto;height:78%;opacity:0;filter:blur(24px);pointer-events:none;
+ background:radial-gradient(ellipse 45% 49% at 49% 47%,#fffefc 0%,#fff0fded 37%,#fff0eab5 58%,transparent 85%),
+ radial-gradient(ellipse 34% 40% at 29% 46%,#f4bcc7,#9951ffb0 60%,transparent 91%),
+ radial-gradient(ellipse 44% 41% at 66% 54%,#ffc9ce,#ffbc65a0 64%,transparent 94%)}
+.air-phone[data-night=no] .air-wash{
+ background:radial-gradient(ellipse 53% 43% at 51% 49%,#fffefaeb 0%,#fffcfbb3 27%,transparent 82%),
+ radial-gradient(ellipse 44% 41% at 26% 45%,#b09afaac,#9478ed6b 46%,transparent 90%),
+ radial-gradient(ellipse 46% 50% at 72% 46%,#ffc3bbde,#ffd59ba6 40%,transparent 90%)}
+.air-recovery{position:absolute;inset:52% 8.6% var(--safe);z-index:5;display:flex;flex-direction:column;justify-content:space-between}
+.air-message{display:grid;text-align:center;gap:9px;margin-top:5.8cqh;text-wrap:balance}
+.air-message strong{font-size:21px;font-weight:550;line-height:1.4}
+.air-message span{font-size:15px;color:var(--sub);font-weight:450}
+.air-options{display:flex;gap:10px}
+.air-options button,.air-done{font-weight:540;min-height:57px;font-size:17px;border-radius:45px;background:var(--key);color:var(--on)}
+.air-options .air-discard{flex:1;background:#ffffffad;color:#45365d}
+.air-options .air-retry{flex:1.75}
+.air-help::backdrop{background:#13132d70}
+.air-help{border:0;margin:auto;max-height:82dvh;width:min(86%,390px);padding:24px;border-radius:23px;color:var(--type);background:var(--sheet);box-shadow:0 10px 40px #23254638}
+.air-help h2{font-size:20px;line-height:1.4;margin:0 0 14px;font-weight:560}
+.air-help p{margin:0 0 14px;font-size:16px;line-height:1.48}
+.air-help p+p{color:var(--sub);font-size:14px}
+.air-done{min-height:48px;width:100%;margin-top:20px}
+.air-live{position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ [data-live][data-mode=record] .air-cord{transition:top .32s cubic-bezier(.18,.78,.23,1),opacity .2s}
+ [data-live] :is(.air-head,.air-cord,.air-aura,.air-bloom,.air-key,.air-quiet,.air-guides,.air-clock,.air-hold,.air-bloom i,.air-left,.air-right){
+  transition:opacity .22s,background-color .15s,color .15s,transform .22s cubic-bezier(.23,.72,.26,1),filter .26s,width .25s,height .3s}
+ [data-live][data-mode=record]:not([data-full]) .air-bloom{animation:air-breathe 1.42s ease-in-out alternate infinite}
+ [data-live][data-mode=record]:not([data-full]) .air-runtime span{animation:air-blink 1s ease-in-out alternate infinite}
+ [data-live][data-mode=busy] .air-spin{animation:air-spin .84s linear infinite}
+ [data-live][data-mode=busy] .air-aura{animation:air-rise .78s ease-out both}
+ [data-live][data-mode=ack] .air-wash{animation:air-applause .6s cubic-bezier(.19,.66,.33,1) both}
+ [data-live][data-mode=ack] .air-progress{animation:air-check .53s ease-out both}
+ [data-live][data-mode=leave] .air-aura{animation:air-drop .28s ease-out both}
+}
+@keyframes air-breathe{from{transform:translateX(-2%) scale(1.035,.93)}to{transform:translateX(3%) scale(1,1.12)}}
+@keyframes air-blink{to{opacity:.48}}
+@keyframes air-spin{to{transform:rotate(360deg)}}
+@keyframes air-rise{to{transform:scaleY(1.2)}}
+@keyframes air-check{0%,28%{opacity:0;transform:translateY(6px)}90%,100%{opacity:1;transform:none}}
+@keyframes air-applause{0%{opacity:0;transform:translateY(0) scale(.72,.54)}10%{opacity:1}38%{opacity:1;transform:translateY(-98%) scale(1.08,.97)}76%{opacity:.81}100%{opacity:0;transform:translateY(-220%) scale(1.2,.7)}}
+@keyframes air-drop{to{opacity:0;transform:translateY(20%) scale(.72,.14)}}
+
+@supports not (width:1cqw) {
+ .air-head{top:max(22px,env(safe-area-inset-top))}
+ .air-word{font-size:32px}
+ .air-head .air-device{font-size:16px}
+ .air-clock time{font-size:32px}
+ .air-key{height:62px;font-size:19px;bottom:5%}
+ .air-pairing h1{font-size:20px}
+ #code{font-size:36px}
+}
+/* Pairing and recovery sit where the record key lives. No draft field on the phone. */
+.air-pairing{position:absolute;inset:59% max(8%,env(safe-area-inset-right)) var(--safe) max(8%,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:4;text-align:center;text-wrap:balance}
+.air-pairing h1{font-size:clamp(19px,5.6cqw,24px);font-weight:550;margin:0;line-height:1.4}
+.air-pairing p{max-width:315px;font-size:15px;margin:0;line-height:1.6;color:var(--sub)}
+#code{font-size:clamp(33px,10.4cqw,44px);line-height:1.2;font-weight:500;letter-spacing:.16em;padding-left:.16em;font-variant-numeric:tabular-nums}
+#code:empty{display:none}
+#disconnect{font-size:15px;width:100%;margin-top:7px;color:var(--sub)}
+.air-phone:is([data-mode=connect],[data-mode=verify],[data-mode=closed],[data-mode=failed]){--y:40%}
+.air-phone[data-mode=closed] .air-pin{background:transparent;border:1.5px solid currentColor;box-shadow:none}
+.air-phone[data-mode=request] .air-feedback{opacity:1}
+.air-phone[data-full] .air-runtime span{opacity:.45}
+.air-phone[data-mode=record] .air-cord{will-change:top}
+.air-phone[data-mode=record] .air-cable{overflow:visible}
+.air-phone[data-night=yes]:not([data-immersive]) .air-bloom{opacity:.58}
+.air-phone[data-night=yes] :is(.air-feedback,.air-message span,.air-pairing p){color:#fff;text-shadow:0 1px 5px #20133399}
+.air-phone[data-night=yes] :is(.air-message,.air-pairing){text-shadow:0 1px 5px #20133399}
+.air-phone[data-night=no] :is(.air-feedback,.air-message span,.air-pairing p){color:#453960}
+.air-phone[data-mode=record][data-full] .air-runtime span{background:var(--sub)}
+.air-phone .air-hold{height:47%}
+@container cs-in (min-aspect-ratio: 7/10) {
+ .air-cord{max-width:69cqh;margin:auto}
+ .air-key,.air-recovery{max-width:416px;margin-inline:auto}
+ .air-guides{max-width:500px;margin-inline:auto}
+ .air-head{left:max(6%,env(safe-area-inset-left));right:max(6%,env(safe-area-inset-right))}
+}
+@container cs-in (max-height: 610px) {
+ .air-phone .air-guides span{min-height:42px;font-size:15px}
+ .air-key{height:56px}
+ .air-note,.air-feedback,.air-pairing p,.air-message span{font-size:14px}
+ .air-message{margin-top:3cqh}
+ .air-pairing{gap:7px}
+ .air-clock time{font-size:28px}
+ .air-phone[data-mode=record] .air-cord .air-cable{transform:scaleY(.75)}
+}
+@container cs-in (max-height: 490px) {
+ .air-head{top:max(8px,env(safe-area-inset-top))}
+ .air-disclosure{max-width:43%;justify-self:end;font-size:12px}
+ .air-word{font-size:23px}
+ .air-phone .air-key{bottom:max(6px,env(safe-area-inset-bottom));height:49px;width:min(90%,320px)}
+ .air-phone .air-guides{top:calc(61% - var(--rise) * .56)}
+ .air-phone .air-clock{top:calc(21% - var(--rise) * .21)}
+ .air-phone .air-note{top:calc(100% + 1px);bottom:auto}
+ .air-phone .air-feedback{top:62%}
+ .air-phone[data-mode=record] .air-cord{top:calc(43% - var(--rise) * .34)}
+ .air-phone[data-mode=record] .air-cord .air-cable{transform:scaleY(.60)}
+ .air-phone[data-mode=record] .air-head{opacity:0}
+ .air-phone .air-cord{width:68cqh}
+ .air-phone:is([data-mode=connect],[data-mode=verify],[data-mode=closed],[data-mode=failed]) .air-cord{top:30%}
+ .air-pairing{inset:45% 8% 5%;gap:5px}
+ .air-pairing h1,.air-message strong{font-size:18px}
+ .air-pairing p{max-width:88%}
+ #code{font-size:30px}
+ .air-recovery{top:44%;bottom:max(10px,env(safe-area-inset-bottom))}
+ .air-options button{min-height:44px;font-size:15px}
+ .air-message{gap:3px;margin:0}
+}
+@container cs-in (max-width: 360px) {
+ .air-head{left:7%;right:7%}
+ .air-head .air-device,.air-polish{gap:6px}
+ .air-disclosure{font-size:12px}
+}
+</style>
+  
+</head>
+<body data-phase="connect" data-zone="rest">
+<main id="cs-air">
+  <article class="air-phone" lang="zh-Hans" aria-label="Cupstring · 光弦录音" id="phone" data-mode="connect" data-live data-theme="day" data-zone="rest">
+    <div class="air-main" id="screen">
+      <div class="air-sky" aria-hidden="true"></div>
+      <div class="air-quiet" aria-hidden="true"></div>
+      <div class="air-aura" aria-hidden="true">
+        <div class="air-bloom"><i></i><i></i><i></i></div>
+        <div class="air-floor"></div>
+      </div>
+      <header class="air-head">
+        <div class="air-word">Cupstring</div>
+        <button class="air-device" id="info" type="button" aria-label="查看连接、润色和录音说明" aria-expanded="false">
+            <span class="air-pin"></span><span id="network">正在连接 Mac</span><svg class="air-icon air-info" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.35"/></svg>
+        </button>
+        <button type="button" class="air-theme" id="appearance" aria-label="切换夜间模式"><svg class="air-icon air-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.85 14.25A9.15 9.15 0 0 1 9.75 3.15a9.12 9.12 0 1 0 11.1 11.1Z"/></svg><svg class="air-icon air-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+        <button type="button" class="air-polish" id="autoPolish" role="switch" aria-checked="false"
+                aria-describedby="polishHelp" hidden>
+          自动润色<span class="air-switch" aria-hidden="true"></span>
+        </button>
+        <div class="air-disclosure" id="disclosure" aria-live="polite" hidden></div>
+      </header>
+      <div class="air-cord" aria-hidden="true">
+        <svg class="air-cable" viewBox="0 0 412 200" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <defs>
+            <linearGradient id="cs-porcelain" x1=".03" y1=".32" x2=".96" y2=".56">
+          <stop stop-color="#e1e5fa"/>
+          <stop offset=".12" stop-color="#fff"/>
+          <stop offset=".32" stop-color="#fbfbff"/>
+          <stop offset=".59" stop-color="#e4e4fa"/>
+          <stop offset=".79" stop-color="#c7c9eb"/>
+          <stop offset=".94" stop-color="#efe7f8"/>
+          <stop offset="1" stop-color="#fcf8ff"/>
+        </linearGradient>
+        <linearGradient id="cs-rim" y2=".15">
+          <stop stop-color="#fff"/>
+          <stop offset=".35" stop-color="#fff"/>
+          <stop offset=".84" stop-color="#fffaff"/>
+          <stop offset="1" stop-color="#f7f8ff"/>
+        </linearGradient>
+        <linearGradient id="cs-inside" x1=".21" y1="0" x2=".79" y2="1">
+          <stop stop-color="#818ebf"/>
+          <stop offset=".31" stop-color="#97a7da"/>
+          <stop offset=".63" stop-color="#c4c7e8"/>
+          <stop offset="1" stop-color="#f8dfe4"/>
+        </linearGradient>
+        <radialGradient id="cs-glow" color="#fff">
+          <stop stop-color="currentColor"/>
+          <stop offset=".29" stop-color="currentColor" stop-opacity=".77"/>
+          <stop offset=".72" stop-color="currentColor" stop-opacity=".19"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="cs-shade" color="#7781bd">
+          <stop stop-color="currentColor"/>
+          <stop offset=".29" stop-color="currentColor" stop-opacity=".77"/>
+          <stop offset=".72" stop-color="currentColor" stop-opacity=".19"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+        </radialGradient>
+
+            <linearGradient id="cs-strand" x1="0" x2="1" y1=".15" y2=".12">
+              <stop offset="0"/><stop offset=".25"/><stop offset=".51"/><stop offset=".74"/><stop offset="1"/>
+            </linearGradient>
+            <radialGradient id="cs-glint">
+              <stop stop-color="#fff"/>
+              <stop offset=".28" stop-color="#fffcf1" stop-opacity=".92"/>
+              <stop offset=".55" stop-color="#ffdcd6" stop-opacity=".39"/>
+              <stop offset="1" stop-color="#ffd0bd" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g class="air-fibers" stroke="url(#cs-strand)"></g>
+          <g class="air-knot">
+            <ellipse rx="24" ry="15" fill="url(#cs-glint)" opacity=".62"/>
+            <ellipse rx="13" ry="10" fill="url(#cs-glint)"/>
+            <circle r="3.2" fill="white"/>
+          </g>
+          <g class="air-cup">
+            <g transform="translate(147 100) scale(1.18) translate(-147 -100)">
+              <g id="cs-speaker" transform="translate(147 100) rotate(-41) scale(1.43)">
+        <circle cx="1" cy="-18" r="37" fill="url(#cs-shade)" opacity=".36"/>
+        <path d="M-22.8 -42 -14.6 -3.4 C-13 1.6 13 1.6 14.6 -3.4 L22.8 -42Z" fill="url(#cs-porcelain)" stroke="url(#cs-rim)" stroke-width=".96"/>
+        <path d="M-18.1 -37 -11.7 -5.7" stroke="#fff" stroke-width="1.15" opacity=".58"/>
+        <path d="M-13.4 -4.6 C-10 -1.5 10 -1.5 13.5 -4.5" stroke="#fff" stroke-width=".86" opacity=".74"/>
+        <path d="M16 -34 11.2 -8.5" stroke="#fffaef" stroke-width=".85" opacity=".3"/>
+        <ellipse cy="-42" rx="23.85" ry="9.9" fill="url(#cs-rim)" stroke="url(#cs-rim)" stroke-width=".62"/>
+        <ellipse cy="-42" rx="21.2" ry="7.65" fill="url(#cs-inside)"/>
+        <path d="M-20.6 -41 C-18 -31.6 19 -31.6 20.7 -41.5" stroke="#fff" stroke-width="1.27"/>
+        <ellipse cx="-13" cy="-34" rx="10" ry="5" fill="url(#cs-glow)" opacity=".94"/>
+        <circle cx="-13" cy="-34" r="1.06" fill="#fff"/>
+        <circle cy="-.6" r="1.42" fill="#fff"/>
+      </g>
+      <g transform="translate(101 46) rotate(-41) scale(1.13)" stroke="#fff" stroke-width="1.6">
+        <path d="M-9 -6 Q0 -12 9 -6" opacity=".96"/>
+        <path d="M-13 -12 Q0 -20 13 -12" opacity=".73"/>
+        <path d="M-17 -18 Q0 -28 17 -18" opacity=".5"/>
+      </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="air-clock" aria-hidden="true">
+        <div class="air-runtime"><span></span><time id="timer">00:00</time></div>
+        <div class="air-note" id="decision"></div>
+      </div>
+      <div class="air-guides" aria-hidden="true">
+        <span class="air-left" id="cancel"><svg class="air-icon air-nw" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 18 6 6m0 10V6h10"/></svg>取消</span>
+        <span class="air-right" id="send">发送<svg class="air-icon air-ne" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6H8m10 0v10"/></svg></span>
+      </div>
+      <div class="air-feedback" id="feedback" aria-hidden="true"></div>
+      <button class="air-hold" id="action" hidden disabled type="button" aria-label="按住说话，松手发到 Mac，左上滑取消，右上滑发送">
+        <span class="air-key"><svg class="air-icon air-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.4" y="1.8" width="7.2" height="13" rx="3.6"/><path d="M5.1 11.4v.45a6.9 6.9 0 0 0 13.8 0v-.45M12 18.75v3.45"/></svg><svg class="air-icon air-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.5 2.5-7.1 19-3.6-8.3-8.3-3.6zM21 3 10.8 13.2"/></svg><svg class="air-icon air-cross" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.4 5.4 13.2 13.2M18.6 5.4 5.4 18.6"/></svg><span class="air-action" id="label">按住说话</span></span>
+      </button>
+      <div class="air-wash" aria-hidden="true"></div>
+      <div class="air-progress" id="progress" aria-hidden="true"><i class="air-spin"></i><svg class="air-icon air-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5.1 5.1L20 6.8"/></svg><span id="progressLabel"></span></div>
+      <section class="air-pairing" id="pairing" aria-live="polite">
+        <h1 id="title">正在连接 Mac</h1>
+        <div id="code"></div>
+        <p id="hint">请保持手机和 Mac 在同一 Wi-Fi 下。</p>
+      </section>
+      <div class="air-recovery" id="recovery" hidden>
+        <div class="air-message"><strong></strong><span></span></div>
+        <div class="air-options"><button class="air-discard" id="discard" type="button">放弃</button><button class="air-retry" id="retry" type="button">重新发送</button></div>
+      </div>
+      <div class="air-live" id="status" role="status" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <dialog class="air-help" id="privacy" aria-labelledby="helpTitle">
+      <h2 id="helpTitle">在 Mac 上查看文字</h2>
+      <p>按住手机下半屏说话，松手发到 Mac。左上滑后松手取消，右上滑后松手发送。每段最长 60 秒。</p>
+      <p id="polishHelp">配对后可选择是否自动润色。</p>
+      <p>扫码网页由 GitHub 或 Cloudflare 提供。Cloudflare 仅转发加密的配对信息。录音通过 WebRTC 在局域网内直传，由 Mac 上的千问识别。未发送的录音只保留在本页内存中。</p>
+      <button type="button" class="air-done" id="done">知道了</button>
+      <button type="button" id="disconnect">断开连接</button>
+    </dialog>
+  </article>
+</main>
+<script>'use strict';
+// The invitation is stripped from the address bar before the encrypted SDP exchange.
+// The ordered data channel carries all subsequent traffic. No transcript goes back to the phone.
+const $ = id => document.getElementById(id);
+const phone = $('phone'), action = $('action'), statusLine = $('status');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const scheme = matchMedia('(prefers-color-scheme: dark)');
+const encoder = new TextEncoder();
+let peer, channel, relay, active, requestID, timeout, dismiss, retained;
+let approved = false, closed = false, manualTheme = false;
+const agents = new Map([['codex','Codex'], ['claude','Claude Code'], ['deepseek','DeepSeek Harness']]);
+// The page remembers a manual opt-out, even if the Mac refreshes its catalog.
+let offer = null, preferPolish = true;
+
+function renderPolish() {
+    const toggle = $('autoPolish'), detail = $('disclosure');
+    const agent = agents.get(offer?.agent);
+    const polish = !!offer && preferPolish;
+    toggle.hidden = !approved || document.body.dataset.phase !== 'ready';
+    toggle.setAttribute('aria-checked', String(polish));
+    toggle.setAttribute('aria-disabled', String(!offer));
+    detail.hidden = toggle.hidden || !polish;
+    detail.textContent = detail.hidden ? '' : '由 ' + agent + ' 润色' +
+        (offer.context ? ' · 可参考 Codex 最近 3 轮问答' : '');
+    $('polishHelp').textContent = !approved ? '配对后可选择是否自动润色。' :
+        !offer ? '请在 Mac 的 Cupstring 偏好设置中选择可用的 Agent 和模型，确认「自动润色」已开启。' :
+        (polish ? 'Mac 将转写文字' : '开启后，Mac 将转写文字') + (offer.context ? '和当前 Codex 对话最近 1 至 3 轮问答节选' : '') +
+        '交给 ' + agent + ' 润色。' + (offer.context ? '可在 Mac 取消勾选「结合 Codex 对话」。' : '') +
+        '本次连接可随时关闭。请在 Mac 浮窗中选稿。';
+}
+
+function applyOffer(next) {
+    const valid = typeof next?.id === 'string' && /^[0-9a-f]{32}$/.test(next.id) &&
+        agents.has(next.agent) && typeof next.context === 'boolean';
+    offer = valid ? next : null;
+    renderPolish();
+}
+
+$('autoPolish').onclick = () => {
+    if (active || !approved || document.body.dataset.phase !== 'ready') return;
+    if (!offer) return $('info').click();
+    preferPolish = !preferPolish;
+    ready();
+};
+
+function setNight(dark) {
+    phone.dataset.theme = dark ? 'night' : 'day';
+    phone.dataset.night = dark ? 'yes' : 'no';
+    $('appearance').setAttribute('aria-pressed', String(dark));
+    $('appearance').setAttribute('aria-label', dark ? '切换到浅色模式' : '切换到夜间模式');
+    const tint = phone.hasAttribute('data-immersive')
+        ? (dark ? '#17171e' : '#c4d2f0') : (dark ? '#18244e' : '#7a92c7');
+    document.documentElement.style.backgroundColor = tint;
+    document.querySelector('meta[name=theme-color]').content = tint;
+}
+$('appearance').onclick = () => {
+    if (!active) { manualTheme = true; setNight(phone.dataset.theme !== 'night'); }
+};
+scheme.addEventListener('change', e => { if (!manualTheme) setNight(e.matches); });
+$('info').onclick = () => {
+    if (active || $('privacy').open) return;
+    $('info').setAttribute('aria-expanded', 'true');
+    $('privacy').showModal();
+};
+$('privacy').onclose = () => $('info').setAttribute('aria-expanded', 'false');
+$('done').onclick = () => $('privacy').close();
+$('disconnect').onclick = () => { $('privacy').close(); finish(); };
+$('privacy').onclick = e => {
+    if (e.target !== $('privacy')) return;
+    const r = e.target.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close();
+};
+
+function state(phase, title = '', note = '') {
+    clearTimeout(dismiss);
+    document.body.dataset.phase = phase;
+    phone.dataset.mode = phase === 'recording' ? 'record' : phase;
+    const recording = phase === 'recording';
+    const immersive = recording || ['busy', 'ack', 'leave'].includes(phase);
+    phone.toggleAttribute('data-immersive', immersive);
+    if (!recording) {
+        phone.style.removeProperty('--rise');
+        phone.removeAttribute('data-high');
+        phone.removeAttribute('data-full');
+        phone.dataset.zone = document.body.dataset.zone = 'rest';
+        $('decision').textContent = '';
+    }
+    setNight(phone.dataset.theme === 'night');
+    $('pairing').hidden = approved;
+    $('title').textContent = title;
+    $('hint').textContent = note;
+    $('network').textContent = approved ? 'Mac 已连接' : closed ? '未连接' :
+        phase === 'verify' ? '等待确认' : '正在连接 Mac';
+    $('info').disabled = $('appearance').disabled = immersive || phase === 'request';
+    $('disconnect').hidden = closed;
+    $('recovery').hidden = phase !== 'failed';
+    action.hidden = !approved || phase === 'failed';
+    action.disabled = !approved || (immersive && !recording);
+    action.setAttribute('aria-pressed', String(recording));
+    $('label').textContent = phase === 'request' ? '正在准备' : recording ? '松手发送' : '按住说话';
+    $('feedback').textContent = phase === 'ready' || phase === 'request' ? note : '';
+    $('progressLabel').textContent = phase === 'busy' || phase === 'ack' ? title : '';
+    statusLine.textContent = [title, note].filter(Boolean).join('。');
+    renderPolish();
+    if (!immersive) paint(0);
+}
+
+function finish(note = '请在 Mac 上打开「语音」，重新扫码连接。') {
+    if (closed) return;
+    closed = true;
+    approved = false;
+    offer = null;
+    if (requestID) note = '没有收到送达确认，请先在 Mac 上核对文字，避免重复输入。';
+    requestID = retained = null;
+    discard();
+    clearTimeout(timeout);
+    relay?.close();
+    channel?.close();
+    peer?.close();
+    $('code').textContent = '';
+    if ($('privacy').open) $('privacy').close();
+    state('closed', '连接已结束', note);
+}
+
+function ready(note = '') {
+    clearTimeout(timeout);
+    requestID = retained = null;
+    state('ready', '', note);
+    if (note) dismiss = setTimeout(() => { $('feedback').textContent = statusLine.textContent = ''; }, 2600);
+}
+
+function receive(msg) {
+    if (closed) return;
+    if (msg.type === 'verify' && !approved && !$('code').textContent && /^\d{6}$/.test(msg.code)) {
+        $('code').textContent = msg.code;
+        state('verify', '核对配对码', '请在 Mac 上确认这六位数字，确认后才可录音。');
+        arm(95000, '未在 Mac 上确认，请重新扫码。');
+    } else if (msg.type === 'warming' && $('code').textContent && !approved) {
+        state('warming', 'Mac 正在准备录音', '已建立局域网直连，正在预热本机千问。');
+        arm(95000, 'Mac 的千问未能就绪，请检查语音环境。');
+    } else if (msg.type === 'ready' && $('code').textContent && !approved) {
+        approved = true;
+        $('code').textContent = '';
+        applyOffer(msg.polish);
+        if (!manualTheme && typeof msg.night === 'boolean') setNight(msg.night);
+        ready();
+    } else if (msg.type === 'settings' && approved) {
+        const previous = offer?.id;
+        applyOffer(msg.polish);
+        if (previous !== offer?.id && preferPolish && !active && document.body.dataset.phase === 'ready') {
+            ready(!offer ? '自动润色已关闭，将只保留原文。' : previous ?
+                'Mac 已更改润色设置，请核对。' : '自动润色已开启。');
+        }
+        if (retained?.polishID && retained.polishID !== offer?.id && document.body.dataset.phase === 'failed') {
+            $('recovery').querySelector('span').textContent = 'Mac 设置已更改，重新发送将只保留原文。';
+        }
+    } else if (msg.type === 'denied' && !approved) {
+        finish('Mac 已拒绝本次连接。');
+    } else if (approved && requestID && msg.id === requestID) {
+        if (msg.type === 'recognizing') {
+            state('busy', 'Mac 正在转写');
+        } else if (msg.type === 'result') {
+            clearTimeout(timeout);
+            const requested = !!retained?.polishID;
+            requestID = retained = null;
+            state('ack', msg.originalOnly ? 'Mac 已收到原文' : requested ? 'Mac 已收到，已请求润色' : 'Mac 已收到');
+            channel.send(JSON.stringify({type:'received', id:msg.id}));
+            dismiss = setTimeout(() => ready(msg.originalOnly ? 'Mac 设置已更改，本次未润色。' : ''), reduce.matches ? 850 : 1100);
+        } else if (msg.type === 'retry') {
+            // A retry is safe only after the receiver explicitly rejected this clip.
+            clearTimeout(timeout);
+            requestID = null;
+            if (msg.reason === 'busy' && retained) {
+                state('failed', 'Mac 正在处理上一条', '请先处理 Mac 上的草稿，再重新发送。');
+                $('recovery').querySelector('strong').textContent = 'Mac 正在处理上一条';
+                $('recovery').querySelector('span').textContent = retained.polishID && retained.polishID !== offer?.id
+                    ? 'Mac 设置已更改，重新发送将只保留原文。' : '录音暂存在本页，处理完 Mac 上的草稿后可重新发送。';
+                dismiss = setTimeout(() => ready('暂存已过期，录音已清除。'), 120000);
+            } else {
+                ready(msg.reason === 'rejected' ? 'Mac 未接收，请检查 Mac 后再试。' : '未识别出人声，请重新录音。');
+            }
+        } else finish();
+    } else finish();
+}
+
+$('retry').onclick = () => {
+    if (retained && approved && !requestID) sendFile(retained.blob, retained.mime, retained.polishID).catch(() => finish());
+};
+$('discard').onclick = () => ready('已放弃本次录音。');
+
+function arm(ms, reason) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => finish(reason), ms);
+}
+
+async function connect() {
+    const invite = /^#v1\.([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/.exec(location.hash);
+    history.replaceState(null, '', location.pathname);
+    if (window.top !== window.self) return finish('请在浏览器中直接打开配对网页。');
+    if (!invite) {
+        closed = true;
+        return state('closed', '请扫描配对码', '在 Mac 上打开 Cupstring 的「语音」页，再用手机相机扫码。');
+    }
+    if (!isSecureContext || !window.crypto?.subtle || !window.RTCPeerConnection ||
+        !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) {
+        return finish('需要支持网页录音和 WebRTC 的安全环境。请用 Safari 或 Chrome 扫码。');
+    }
+    const [, room, secret] = invite;
+    const bytes = Uint8Array.from(atob(secret.replaceAll('-', '+').replaceAll('_', '/') + '='), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const aad = role => encoder.encode('Cupstring/voice/1/' + room + '/' + role);
+    // Never accept a signaling address supplied by the QR, URL parameters or another frame.
+    const local = location.protocol === 'http:' && location.hostname === '127.0.0.1';
+    if (local) {
+        relay = new WebSocket('ws://' + location.host + '/signal/' + room);
+    } else {
+        relay = new WebSocket('wss://cupstring-voice.pages.dev/signal/v1', 'cupstring.v1.' + room);
+    }
+    relay.binaryType = 'arraybuffer';
+    arm(25000, '直连超时。请确认两台设备在同一 Wi-Fi，并允许本地网络访问。');
+    let answered = false;
+    peer = new RTCPeerConnection({iceServers: []});
+    peer.onconnectionstatechange = () => {
+        if (['disconnected', 'failed', 'closed'].includes(peer.connectionState)) finish();
+    };
+    peer.ondatachannel = event => {
+        if (closed || channel || event.channel.label !== 'cupstring-voice-v1') {
+            event.channel.close();
+            return;
+        }
+        channel = event.channel;
+        channel.onmessage = event => {
+            try { receive(JSON.parse(event.data)); } catch { finish('收到无效的控制消息。'); }
+        };
+        channel.onclose = () => finish();
+        channel.onerror = () => finish();
+    };
+    relay.onerror = () => {
+        if (!answered) finish('无法连接配对服务。请检查网络，或在 Mac 上切换到「文字」。');
+    };
+    relay.onclose = () => {
+        if (!answered) finish('配对码已失效或正在使用，请扫描新二维码。');
+    };
+    relay.onmessage = async event => {
+        if (event.data === 'done' && answered) return;
+        try {
+            if (answered || !(event.data instanceof ArrayBuffer) || event.data.byteLength > 24576) throw Error();
+            const packet = new Uint8Array(event.data);
+            const offer = await crypto.subtle.decrypt(
+                {name: 'AES-GCM', iv: packet.subarray(0, 12), additionalData: aad('offer')},
+                key, packet.subarray(12));
+            await peer.setRemoteDescription({type: 'offer', sdp: new TextDecoder().decode(offer)});
+            const answer = await peer.createAnswer();
+            await peer.setLocalDescription(answer);
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const payload = await crypto.subtle.encrypt(
+                {name: 'AES-GCM', iv, additionalData: aad('answer')}, key, encoder.encode(answer.sdp));
+            const result = new Uint8Array(12 + payload.byteLength);
+            result.set(iv);
+            result.set(new Uint8Array(payload), 12);
+            relay.send(result);
+            answered = true;
+        } catch {
+            finish('配对验证失败。请重新扫描自己 Mac 上的二维码。');
+        }
+    };
+}
+
+async function sendFile(blob, mime, polishID) {
+    if (!blob.size) return ready('没有录到声音，请再试一次。');
+    if (blob.size > 2097152) return ready('录音文件过大，请录短一些。');
+    retained = {blob, mime, polishID};
+    requestID = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
+    state('busy', '正发送到 Mac', '通过局域网直连传输录音。');
+    arm(70000, '等待结果超时，请先查看 Mac 是否已收到。');
+    const id = requestID;
+    channel.send(JSON.stringify({type:'start', id, mime, size:blob.size, polishID}));
+    for (let offset = 0; offset < blob.size; offset += 16384) {
+        while (channel.bufferedAmount > 128 * 1024 && !closed)
+            await new Promise(resolve => setTimeout(resolve, 20));
+        if (closed) return;
+        const part = await blob.slice(offset, offset + 16384).arrayBuffer();
+        if (closed || requestID !== id) return;
+        channel.send(part);
+    }
+    channel.send(JSON.stringify({type:'end', id}));
+}
+
+const cup = phone.querySelector('.air-cup'), knot = phone.querySelector('.air-knot');
+const bundle = phone.querySelector('.air-fibers');
+const curves = [];
+  const strands=12;
+  for(let i=0;i<strands;i++){
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('stroke-width',i===5?'2.3':'1.16');
+    path.setAttribute('opacity',i===5?'1':(.26+.35*Math.sin(Math.PI*i/11)).toFixed(2));
+    bundle.append(path);
+    curves.push(path);
+  }
+  // A single continuous cable. Its left endpoint stays on the base of the cup until it leaves the frame.
+  const mix=(a,b,k)=>a+(b-a)*k;
+  const cubic=(a,b,c,d,u)=>a*(1-u)**3+3*b*(1-u)**2*u+3*c*(1-u)*u*u+d*u*u*u;
+  function paint(k,t=0,dir=0,amplitude=1){
+    const pi=Math.PI;
+    const f=(u,i)=>{
+      const a=i/11,p=a-.5;
+      const first=u<=.41;
+      const j=first?u/.41:(u-.41)/.59;
+      const x1=first?cubic(147,190-33*a,209+23*a,250,j):cubic(250,305+6*p,349+43*p,428,j);
+      const y1=first?cubic(100,149+27*a,134-7*a,86,j):cubic(86,25-22*p,139+95*p,65,j);
+      const sweep=Math.sin(pi*u);
+      const swell=amplitude*(.91+.09*Math.cos(2*t))*Math.pow(Math.max(0,sweep),1.16);
+      const y2=100+dir*14*Math.sin(pi*u*2)+swell*(Math.sin(pi*u*3.4+t*.87+p*3.5)*46+Math.sin(7*pi*u+t*1.25-p*1.5)*15+p*19);
+      return [mix(x1,428*u-8,k),mix(y1,y2,k)];
+    };
+    for(let i=0;i<strands;i++){
+      let d='';
+      for(let j=0;j<=84;j++){
+        const at=f(j/84,i);
+        d+=(j?'L':'M')+at[0].toFixed(1)+' '+at[1].toFixed(1);
+      }
+      curves[i].setAttribute('d',d);
+    }
+    const pin=f(mix(.41,.48+.125*Math.sin(t*.82)+dir*.235,k),5);
+    knot.setAttribute('transform','translate('+pin[0]+' '+pin[1]+')');
+    cup.setAttribute('transform','translate('+(-155*k)+' 0)');
+    cup.style.opacity=String(Math.max(0,1-1.8*k));
+  }
+
+function meter(item) {
+    let analyzer, samples, last = -100, level = .5;
+    if (!reduce.matches && window.AudioContext && item.stream.clone) {
+        try {
+            const ctx = item.audio = new AudioContext();
+            ctx.resume().then(() => {
+                if (item !== active || item.stopping || ctx.state !== 'running') return;
+                // The encoder owns the original track. The optional meter uses
+                // a short-lived clone and has no connection to the speakers.
+                item.analysis = item.stream.clone();
+                const node = ctx.createAnalyser();
+                node.fftSize = 512;
+                item.source = ctx.createMediaStreamSource(item.analysis);
+                item.source.connect(node);
+                samples = new Float32Array(node.fftSize);
+                analyzer = node;
+            }).catch(() => {});
+        } catch { /* An unavailable meter must not block recording. */ }
+    }
+    function draw(t) {
+        if (item !== active || item.stopping) return;
+        if (t - last >= 32 || reduce.matches) {
+            const ms = Math.max(0, t - item.started);
+            last = t;
+            if (analyzer && !reduce.matches) {
+                analyzer.getFloatTimeDomainData(samples);
+                const rms = Math.sqrt(samples.reduce((sum, n) => sum + n*n, 0) / samples.length);
+                // Digital silence is different from a quiet voice. Warn only
+                // when the whole take has been silent, never during a pause.
+                if (rms > 0) item.hasInput = true;
+                const silent = !item.hasInput && ms >= 2500;
+                if (silent !== !!item.silent) {
+                    item.silent = silent;
+                    paintZone(item);
+                }
+                const power = Math.min(1, Math.sqrt(rms * 24));
+                level += (power - level) * (power > level ? .55 : .19);
+            }
+            const k = reduce.matches ? 1 : 1 - (1 - Math.min(1, ms / 415)) ** 3;
+            paint(k, .54 + (reduce.matches ? 0 : ms * .002), direction(item), reduce.matches ? 1 : .36 + .74 * level);
+        }
+        if (!reduce.matches) item.animation = requestAnimationFrame(draw);
+    }
+    draw(performance.now());
+}
+
+function direction(item) {
+    return item.zone === 'cancel' ? -1 : item.zone === 'send' ? 1 : 0;
+}
+
+function paintZone(item) {
+    phone.dataset.zone = document.body.dataset.zone = item.zone;
+    if (!item.started) return;
+    const label = item.zone === 'cancel' ? '松手取消' : '松手发送';
+    const full = phone.hasAttribute('data-full');
+    $('label').textContent = label;
+    const warning = item.silent && !full && item.zone === 'rest' ? '暂未检测到声音' : '';
+    $('decision').textContent = item.zone !== 'rest' ? label : full ? '已录满，松手发送' : warning;
+    statusLine.textContent = warning || (full ? '已录满 60 秒，' + label :
+        item.zone === 'rest' ? '正在录音，松手发送，左上滑取消。' : label);
+    if (reduce.matches || full) paint(1, .55, direction(item));
+}
+
+function move(item, x, y) {
+    const dx = x - item.x, up = item.y - y;
+    if (!item.started && !item.stream) {
+        if (Math.hypot(dx, up) > 18) cancel('已取消，未发送。');
+        return;
+    }
+    const over = el => {
+        const r = el.getBoundingClientRect();
+        return x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 10 && y <= r.bottom + 7;
+    };
+    let zone = 'rest';
+    if (up >= (item.zone === 'rest' ? 42 : 27)) {
+        // Direction wins even when a thumb starts near the opposite edge.
+        if (dx <= (item.zone === 'cancel' ? -21 : -38)) zone = 'cancel';
+        else if (dx >= (item.zone === 'send' ? 21 : 38)) zone = 'send';
+        else if (dx <= 0 && over($('cancel'))) zone = 'cancel';
+        else if (dx >= 0 && over($('send'))) zone = 'send';
+    }
+    if (item.zone !== zone) {
+        item.zone = zone;
+        paintZone(item);
+    }
+}
+
+function release(item) {
+    clearTimeout(item.timer);
+    clearTimeout(item.delay);
+    clearTimeout(item.releaseTimer);
+    cancelAnimationFrame(item.animation);
+    item.analysis?.getTracks().forEach(track => track.stop());
+    if (item.audio) item.audio.close().catch(() => {});
+    item.source = item.audio = item.analysis = null;
+    item.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
+}
+
+function discard() {
+    const item = active;
+    if (!item) return;
+    clearTimeout(item.expiry);
+    if (item.recorder?.state === 'recording') { try { item.recorder.stop(); } catch {} }
+    release(item);
+    item.parts.length = 0;
+    active = null;
+}
+
+function cancel(note = '已取消，录音未发送。') {
+    discard();
+    if (closed || !approved || requestID) return;
+    if (document.body.dataset.phase === 'recording' && !reduce.matches) {
+        state('leave', note);
+        dismiss = setTimeout(() => ready(note), 260);
+    } else ready(note);
+}
+
+function flush(item) {
+    if (item !== active || !item.ended || !item.send) return;
+    if (closed || document.hidden) return cancel('录音中断，未发送。');
+    clearTimeout(item.expiry);
+    active = null;
+    const blob = new Blob(item.parts);
+    item.parts.length = 0;
+    sendFile(blob, item.mime, item.polishID).catch(() => finish('传输失败，请重新扫码。'));
+}
+
+function endCapture(item) {
+    if (item.stopping || item !== active) return;
+    item.stopping = true;
+    if (item.recorder?.state !== 'recording') return cancel('录音中断，未发送。');
+    clearTimeout(item.timer);
+    cancelAnimationFrame(item.animation);
+    try { item.recorder.stop(); } catch { return cancel('录音中断，未发送。'); }
+    // Let the encoder flush its final packet before releasing its source.
+    // A browser that loses the stop event must still relinquish the mic.
+    item.releaseTimer = setTimeout(() => release(item), 450);
+    // At the 60s cap, turn off the microphone. Never upload without release.
+    item.expiry = setTimeout(() => {
+        if (item === active) cancel('等待松手超时，已取消。');
+    }, 30000);
+}
+
+async function record(item) {
+    if (item !== active || closed || document.hidden) return;
+    state('request', '准备麦克风', '首次使用请允许麦克风权限。');
+    try {
+        item.stream = await navigator.mediaDevices.getUserMedia({audio: {
+            channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false
+        }, video: false});
+        if (item !== active || closed || document.hidden) { release(item); return; }
+        const mimeType = ['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus']
+            .find(type => MediaRecorder.isTypeSupported(type));
+        if (!mimeType) return cancel('浏览器缺少支持的录音编码，请用 Safari 或 Chrome。');
+        item.mime = mimeType.split(';')[0];
+        const rec = item.recorder = new MediaRecorder(item.stream, {mimeType, audioBitsPerSecond: 64000});
+        rec.ondataavailable = event => {
+            if (active === item && event.data.size) item.parts.push(event.data);
+        };
+        rec.onerror = () => { if (active === item) cancel('录音中断，未发送。'); };
+        rec.onstop = () => {
+            if (item !== active) return;
+            if (!item.stopping) return cancel('录音中断，未发送。');
+            item.ended = true;
+            release(item);
+            flush(item);
+        };
+        item.stream.getAudioTracks()[0].onended = () => {
+            if (item === active && !item.stopping) cancel('麦克风已中断，未发送。');
+        };
+        rec.start(1000);
+        item.started = performance.now();
+        const bounds = phone.getBoundingClientRect();
+        const rise = item.pointer === 'key' ? 0 :
+            Math.max(0, Math.min(bounds.height * .279, bounds.height * .815 - (item.y - bounds.top)));
+        phone.style.setProperty('--rise', rise + 'px');
+        phone.toggleAttribute('data-high', rise > bounds.height * .12);
+        $('timer').textContent = '00:00';
+        state('recording', '正在录音', '松手发送，左上滑取消。');
+        paintZone(item);
+        meter(item);
+        function tick() {
+            if (item !== active || item.stopping) return;
+            const secs = Math.floor((performance.now() - item.started) / 1000);
+            $('timer').textContent = secs >= 60 ? '01:00' : '00:' + String(secs).padStart(2,'0');
+            if (secs >= 60) {
+                phone.setAttribute('data-full', '');
+                paintZone(item);
+                return endCapture(item);
+            }
+            item.timer = setTimeout(tick, 150);
+        }
+        tick();
+    } catch {
+        if (item === active) cancel('无法启用麦克风，请检查浏览器权限后再试。');
+    }
+}
+
+function begin(pointer, x, y) {
+    if (document.body.dataset.phase !== 'ready' || closed || !approved || requestID || active || document.hidden || $('privacy').open) return;
+    // Freeze the choice on press. A later settings change can only narrow it.
+    const item = {pointer, x, y, parts:[], zone:'rest', polishID: preferPolish ? offer?.id : undefined};
+    active = item;
+    item.delay = setTimeout(() => record(item), 160);
+}
+
+function lift(item) {
+    if (item !== active || item.send) return;
+    if (item.zone === 'cancel') return cancel();
+    if (!item.started) return cancel(document.body.dataset.phase === 'request'
+        ? '允许麦克风后，请再按住说话。' : '按住再说，松手发送。');
+    if (performance.now() - item.started < 260) return cancel('录音太短，未发送。');
+    item.send = true;
+    document.body.dataset.zone = 'rest';
+    state('busy', '正在整理录音', '正在关闭麦克风。');
+    endCapture(item);
+    flush(item);
+}
+
+action.addEventListener('contextmenu', e => e.preventDefault());
+action.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0 || active) return;
+    e.preventDefault();
+    begin(e.pointerId, e.clientX, e.clientY);
+    if (active) {
+        try { action.setPointerCapture(e.pointerId); } catch { /* Window listeners still cover the page. */ }
+    }
+});
+window.addEventListener('pointerdown', e => {
+    if (active && !active.send && active.pointer !== e.pointerId) cancel('多点触控，录音未发送。');
+}, true);
+window.addEventListener('pointermove', e => {
+    if (active?.pointer === e.pointerId && !active.send) move(active, e.clientX, e.clientY);
+});
+window.addEventListener('pointerup', e => {
+    if (active?.pointer !== e.pointerId || active.send) return;
+    // A real move back can undo cancel. A stray final coordinate cannot.
+    if (active.zone !== 'cancel') move(active, e.clientX, e.clientY);
+    if (active) lift(active);
+});
+for (const name of ['pointercancel','lostpointercapture']) {
+    window.addEventListener(name, e => {
+        if (active?.pointer === e.pointerId && !active.send) cancel();
+    });
+}
+action.addEventListener('keydown', e => {
+    if (active?.pointer === 'key' && active.started && ['ArrowLeft','ArrowRight','ArrowDown'].includes(e.code)) {
+        e.preventDefault();
+        const dir = e.code === 'ArrowDown' ? 0 : e.code === 'ArrowLeft' ? -1 : 1;
+        move(active, dir*72, dir ? -80 : 0);
+        return;
+    }
+    if (!['Space','Enter'].includes(e.code)) return;
+    e.preventDefault();
+    if (!e.repeat) begin('key',0,0);
+});
+window.addEventListener('keyup', e => {
+    if (active?.pointer === 'key' && ['Space','Enter'].includes(e.code)) lift(active);
+});
+window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && active && !active.send) cancel();
+});
+window.addEventListener('blur', () => {
+    if (active && !active.send) cancel('页面失去焦点，录音未发送。');
+});
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && active) cancel('切到后台，录音已取消，未发送。');
+});
+window.addEventListener('pagehide', () => finish());
+setNight(scheme.matches);
+state('connect', '正在连接 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
+connect().catch(() => finish('浏览器无法建立连接。请重新扫码。'));
+</script>
+</body>
+</html>

@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="zh-Hans" data-pcm="pcm-55979de9b6f3e42d.js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#7a92c7">
   <meta name="referrer" content="no-referrer">
   <title>Cupstring · 语音</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OTvi5MNQ/HiUooGR8sJap+7XPpjHP5IvKnAN+J4D+FE='; style-src 'sha256-rMy1u9IG7SM29zRkzLwcplwGBXsyb6KukTZLtAIEFEU='; connect-src wss://cupstring-voice.pages.dev/signal/v1; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IpIgkWIC6oqsvfqBM0cbnuexVioHREJ3DTXRVM1EQ2w=' https://spacecoder-kafka.github.io/cupstring/pcm-55979de9b6f3e42d.js https://cupstring-voice.pages.dev/pcm-55979de9b6f3e42d.js; style-src 'sha256-rMy1u9IG7SM29zRkzLwcplwGBXsyb6KukTZLtAIEFEU='; connect-src wss://cupstring-voice.pages.dev/signal/v1; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex">
   <style>/* Cupstring · 光弦 */
 html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden}
@@ -438,7 +438,7 @@ time{font-variant-numeric:tabular-nums;font-size:clamp(29px,9cqw,37px);font-weig
         <span class="air-right" id="send">发送<svg class="air-icon air-ne" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6H8m10 0v10"/></svg></span>
       </div>
       <div class="air-feedback" id="feedback" aria-hidden="true"></div>
-      <button class="air-hold" id="action" hidden disabled type="button" aria-label="按住说话，松手发到 Mac，左上滑取消，右上滑发送">
+      <button class="air-hold" id="action" hidden disabled type="button" aria-label="按住说话，松手确认，左上滑取消，右上滑确认">
         <span class="air-key"><svg class="air-icon air-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.4" y="1.8" width="7.2" height="13" rx="3.6"/><path d="M5.1 11.4v.45a6.9 6.9 0 0 0 13.8 0v-.45M12 18.75v3.45"/></svg><svg class="air-icon air-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.5 2.5-7.1 19-3.6-8.3-8.3-3.6zM21 3 10.8 13.2"/></svg><svg class="air-icon air-cross" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.4 5.4 13.2 13.2M18.6 5.4 5.4 18.6"/></svg><span class="air-action" id="label">按住说话</span></span>
       </button>
       <div class="air-wash" aria-hidden="true"></div>
@@ -450,17 +450,17 @@ time{font-variant-numeric:tabular-nums;font-size:clamp(29px,9cqw,37px);font-weig
         <button class="air-done" id="reconnect" type="button" hidden>重新连接</button>
       </section>
       <div class="air-recovery" id="recovery" hidden>
-        <div class="air-message"><strong></strong><span></span></div>
+        <div class="air-message"><strong></strong><span></span><small id="expiry"></small></div>
         <div class="air-options"><button class="air-discard" id="discard" type="button">放弃</button><button class="air-retry" id="retry" type="button">重新发送</button></div>
       </div>
       <div class="air-live" id="status" role="status" aria-live="polite" aria-atomic="true"></div>
     </div>
     <dialog class="air-help" id="privacy" aria-labelledby="helpTitle">
       <h2 id="helpTitle">在 Mac 上查看文字</h2>
-      <p>按住手机下半屏说话，松手发到 Mac。左上滑后松手取消，右上滑后松手发送。每段最长 60 秒。</p>
+      <p>出现「轻点启用采音」时，先轻点一次。按住说话，录音时直传 Mac，在浮窗预览。松手确认，左上滑后松手取消。每段最长 60 秒。旧版设备会在松手后整段发送。</p>
       <p id="polishHelp">配对后可选择是否自动润色。</p>
       <p id="deviceHelp"></p>
-      <p>扫码网页由 GitHub 或 Cloudflare 提供。Cloudflare 仅转发加密的配对信息。录音通过 WebRTC 在局域网内直传，由 Mac 上的千问识别。未发送的录音只保留在本页内存中。</p>
+      <p>扫码网页由 GitHub 或 Cloudflare 提供。Cloudflare 仅转发加密的配对信息。录音通过 WebRTC 在局域网内直传，由 Mac 上的千问识别。取消后两端丢弃录音和临时文字。若录音时断网，本页可暂存两分钟，重连后手动发送。刷新或关闭网页将丢失录音。</p>
       <button type="button" class="air-done" id="done">知道了</button>
       <button type="button" id="disconnect">断开连接</button>
       <button type="button" id="forgetMac" hidden>忘记这台 Mac</button>
@@ -477,6 +477,45 @@ const scheme = matchMedia('(prefers-color-scheme: dark)');
 const encoder = new TextEncoder();
 const invitePattern = /^#v1\.([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/;
 let peer, channel, relay, active, requestID, timeout, dismiss, retained;
+let audioContext, streamOffer, cancelling, retentionTimer;
+let tapNeeded = false;
+const voiceID = value => typeof value === 'string' && /^[0-9a-f]{32}$/.test(value);
+const newID = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,'0')).join('');
+
+// Load while the loopback test origin is still alive. No capture or playback.
+async function prepareAudio() {
+    if (audioContext || !window.AudioContext || !window.AudioWorkletNode) return;
+    let ctx, timer;
+    try {
+        const module = document.documentElement.dataset.pcm || 'pcm-v1.js';
+        if (!/^pcm-(v1|[a-f0-9]{16})\.js$/.test(module)) return;
+        ctx = new AudioContext({latencyHint:'interactive'});
+        await Promise.race([ctx.audioWorklet.addModule('./' + module),
+            new Promise((_, reject) => { timer = setTimeout(reject, 4500); })]);
+        // A stale or incompatible cached module might have registered a
+        // different processor. Probe before we tell anyone to start speaking.
+        const probe = new AudioWorkletNode(ctx, 'cupstring-pcm-v1');
+        probe.port.postMessage('cancel');
+        probe.port.close();
+        probe.disconnect();
+        if (ctx.state === 'running') await ctx.suspend();
+        audioContext = ctx;
+    } catch { ctx?.close().catch(() => {}); }
+    finally { clearTimeout(timer); }
+}
+
+function useOffer(value) {
+    if (value?.version !== 1) { streamOffer = null; return; }
+    if ((value.id && !voiceID(value.id)) || (value.recovery && (!voiceID(value.recovery.id)
+        || value.recovery.clip !== value.id || !/^[A-Za-z0-9_-]{43}$/.test(value.recovery.secret)))) throw Error();
+    streamOffer = value;
+}
+
+function recordingHint() {
+    if (!streamOffer) return 'Mac 使用整段识别，松手发送。';
+    if (audioContext && tapNeeded) return '轻点启用采音，再按住说话。';
+    return audioContext ? '说话时直传 Mac，松手确认。' : '浏览器无法实时采音，松手整段发送。';
+}
 let approved = false, closed = false, manualTheme = false;
 const agents = new Map([['codex','Codex'], ['claude','Claude Code'], ['deepseek','DeepSeek Harness']]);
 // The page remembers a manual opt-out, even if the Mac refreshes its catalog.
@@ -542,6 +581,7 @@ function validDevice(device) {
 
 function deviceInfo() {
     const known = validDevice(saved);
+    $('disconnect').textContent = retained?.live ? '放弃录音并断开连接' : '断开连接';
     $('forgetMac').hidden = !known || (!closed && (!approved || saved.id !== connectedID));
     $('forgetMac').textContent = closed ? '从此浏览器移除' : '忘记这台 Mac';
     $('reconnect').hidden = !closed || !known || document.body.dataset.phase !== 'closed';
@@ -585,6 +625,14 @@ function enable(note = '') {
     approved = true;
     attempts = 0;
     $('code').textContent = '';
+    if (streamOffer?.replayOnly && !retained?.ticket) return finish('补发授权已失效。', false, true);
+    if (retained?.live) {
+        if (!streamOffer || (retained.ticket && (!streamOffer.replayOnly || streamOffer.id !== retained.id)) ||
+            (retained.owner && retained.owner !== connectedID)) return finish('请重连原来的 Mac。');
+        return showPending();
+    }
+    if (!(streamOffer && audioContext) && !window.MediaRecorder)
+        return finish('此浏览器无法录音，请使用 Safari 或 Chrome 重新扫码。', false, true);
     ready(note);
 }
 
@@ -614,11 +662,13 @@ $('forgetMac').onclick = () => {
     const button = $('forgetMac');
     if (!button.dataset.confirm) {
         button.dataset.confirm = 'yes';
-        button.textContent = closed ? '确认从此浏览器移除' : '确认取消语音配对';
+        button.textContent = (closed ? '确认从此浏览器移除' : '确认取消语音配对') +
+            (retained?.live ? '并清除录音' : '');
         return;
     }
     $('privacy').close();
     forgetting = true;
+    clearRetained();
     clearTimeout(retryTimer);
     resumeOnShow = false;
     if (closed) return forgetLocal(saved, false);
@@ -693,8 +743,10 @@ $('disconnect').onclick = () => {
     resumeOnShow = false;
     clearTimeout(retryTimer);
     const note = saved ? '语音配对已保留，随时可以重新连接。' : '请在 Mac 上打开「语音」，重新扫码连接。';
+    clearRetained();
+    leave();
     if (closed) state('closed', '已断开连接', note);
-    else finish(note);
+    else finish(note, false, true);
 };
 $('privacy').onclick = e => {
     if (e.target !== $('privacy')) return;
@@ -717,17 +769,17 @@ function state(phase, title = '', note = '') {
         $('decision').textContent = '';
     }
     setNight(phone.dataset.theme === 'night');
-    $('pairing').hidden = approved;
+    $('pairing').hidden = approved || phase === 'failed' || (recording && active?.lost);
     $('title').textContent = title;
     $('hint').textContent = note;
-    $('network').textContent = approved ? 'Mac 已连接' : phase === 'closed' ? '未连接' :
+    $('network').textContent = approved ? 'Mac 已连接' : closed ? '未连接' :
         phase === 'verify' ? '等待确认' : '正在连接 Mac';
     $('info').disabled = $('appearance').disabled = immersive || phase === 'request';
     $('disconnect').hidden = phase === 'closed';
     deviceInfo();
     $('recovery').hidden = phase !== 'failed';
-    action.hidden = !approved || phase === 'failed';
-    action.disabled = !approved || (immersive && !recording);
+    action.hidden = (!approved && !recording) || phase === 'failed';
+    action.disabled = (!approved && !recording) || (immersive && !recording);
     action.setAttribute('aria-pressed', String(recording));
     $('label').textContent = phase === 'request' ? '正在准备' : recording ? '松手发送' : '按住说话';
     $('feedback').textContent = phase === 'ready' || phase === 'request' ? note : '';
@@ -737,17 +789,29 @@ function state(phase, title = '', note = '') {
     if (!immersive) paint(0);
 }
 
-function finish(note, retry = false) {
+function leave() {
+    if (streamOffer && channel?.readyState === 'open') {
+        try { channel.send(JSON.stringify({type:'leave'})); } catch {}
+    }
+}
+
+function finish(note, retry = false, deliberate = false) {
     if (closed) return;
     const known = validDevice(saved);
+    // An unexpected loss before confirmation is recoverable. Once the release
+    // left this page we cannot infer non-delivery from a missing receipt.
+    const local = !deliberate && active?.live && active.started && !active.confirmed &&
+        !document.hidden && (active.owner || active.ticket);
+    const keep = !deliberate && retained?.live && !requestID && (retained.owner || retained.ticket);
     closed = true;
     generation++;
     resumeOnShow = retry && known && !requestID && !retained && !forgetting;
     approved = forgetting = false;
-    offer = pending = connectedID = null;
+    offer = pending = connectedID = streamOffer = cancelling = null;
     if (requestID) note = '没有收到送达确认，请先在 Mac 上核对文字，避免重复输入。';
-    requestID = retained = null;
-    discard();
+    requestID = null;
+    if (!keep) clearRetained();
+    if (!local) discard();
     clearTimeout(timeout);
     clearTimeout(probeTimer);
     clearTimeout(retryTimer);
@@ -758,6 +822,14 @@ function finish(note, retry = false) {
     relay = channel = peer = null;
     $('code').textContent = '';
     if ($('privacy').open) $('privacy').close();
+    if (local) {
+        active.lost = true;
+        resumeOnShow = false;
+        if (!active.send) paintZone(active);
+        else if (active.ended) finishLive(active);
+        return;
+    }
+    if (keep) return showPending(note);
     if (resumeOnShow && !document.hidden && attempts < retryDelays.length) {
         state('connect', '正在重连 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
         retryTimer = setTimeout(reconnect, retryDelays[attempts++]);
@@ -765,6 +837,53 @@ function finish(note, retry = false) {
     }
     state('closed', resumeOnShow ? '暂时未连接' : '连接已结束', note ||
           (known ? returnHelp : '请在 Mac 上打开「语音」，重新扫码连接。'));
+}
+
+function remaining(item) {
+    // A wall-clock correction must never buy more time. The wall clock
+    // also covers background suspension on platforms that pause performance.now.
+    return Math.min(item.until - Date.now(), item.untilTick - performance.now());
+}
+
+function showPending(note = '') {
+    clearTimeout(timeout);
+    clearInterval(retentionTimer);
+    const item = retained;
+    if (!item?.live) return;
+    const reconnecting = !approved;
+    const title = reconnecting ? '录音暂存在本页' : '等待你确认发送';
+    const description = note || (reconnecting ? '请保持本页打开，恢复网络后连接原 Mac。' :
+        '请先在 Mac 点进目标输入框。' + (item.polishID && item.polishID !== offer?.id ? '设置已变，仅发送原文。' : ''));
+    state('failed', title, description);
+    $('recovery').querySelector('strong').textContent = title;
+    $('recovery').querySelector('span').textContent = description;
+    $('retry').textContent = reconnecting ? (item.ticket ? '申请补发' : '重新连接') : '重新发送';
+    const countdown = () => {
+        if (retained !== item || requestID) return;
+        const left = Math.ceil(remaining(item) / 1000);
+        if (left <= 0) return dropPending('暂存已过期，录音已清除。');
+        $('expiry').textContent = left + ' 秒后自动清除';
+    };
+    retentionTimer = setInterval(countdown, 1000);
+    countdown();
+}
+
+function clearRetained() {
+    clearInterval(retentionTimer);
+    if (retained?.live) retained.parts.length = 0;
+    retained = null;
+}
+
+function dropPending(note) {
+    const item = retained;
+    clearRetained();
+    resumeOnShow = false;
+    if (closed) return state('closed', note, validDevice(saved) ? returnHelp : '下一次录音请重新扫码。');
+    if (!approved || streamOffer?.replayOnly || (item?.ticket && streamOffer?.id === item.id)) {
+        leave();
+        return finish(note, false, true);
+    }
+    ready(note);
 }
 
 function reconnect() {
@@ -779,6 +898,8 @@ $('reconnect').onclick = () => { attempts = 0; reconnect(); };
 function foreground() {
     if (document.hidden) return;
     clearTimeout(releaseTimer);
+    if (retained?.live && !requestID && remaining(retained) <= 0)
+        return dropPending('暂存已过期，录音已清除。');
     if (closed && resumeOnShow) {
         attempts = 0;
         reconnect();
@@ -808,10 +929,16 @@ try {
 
 function ready(note = '') {
     clearTimeout(timeout);
-    requestID = retained = null;
+    clearRetained();
+    requestID = null;
     if (document.hidden && connectedID) background();
-    state('ready', '', note);
-    if (note) dismiss = setTimeout(() => { $('feedback').textContent = statusLine.textContent = ''; }, 3200);
+    state('ready', '', note || recordingHint());
+    $('send').firstChild.nodeValue = streamOffer && audioContext ? '确认' : '发送';
+    if (!(streamOffer && audioContext)) $('label').textContent = '按住说话 · 整段发送';
+    const enable = streamOffer && audioContext && tapNeeded;
+    if (enable) $('label').textContent = '轻点启用采音';
+    action.setAttribute('aria-label', enable ? recordingHint() : '按住说话。' + recordingHint() + '左上滑取消。');
+    if (note) dismiss = setTimeout(() => { $('feedback').textContent = statusLine.textContent = recordingHint(); }, 3200);
 }
 
 function receive(msg) {
@@ -826,6 +953,7 @@ function receive(msg) {
         if (msg.saved === true) {
             saved = next;
             connectedID = next.id;
+            if (streamOffer) streamOffer = {version:1};
             enable('已记住此浏览器。收藏本页，下次打开即可重连。');
         } else {
             deviceStore(old => old?.id === next.id ? previous : old).catch(() => {});
@@ -839,12 +967,15 @@ function receive(msg) {
         }
     } else if (msg.type === 'verify' && !connectedID && !approved && !$('code').textContent && /^\d{6}$/.test(msg.code)) {
         $('code').textContent = msg.code;
-        state('verify', '核对配对码', '请在 Mac 上确认这六位数字。选择「记住此设备」后可免扫码重连。');
+        if (retained?.ticket) {
+            state('verify', '核对补发码', '请在 Mac 菜单栏点「核对补发」，核对六位数字。只允许补发这一段。');
+        } else state('verify', '核对配对码', '请在 Mac 上确认这六位数字。选择「记住此设备」后可免扫码重连。');
         arm(95000, '未在 Mac 上确认，请重新扫码。');
     } else if (msg.type === 'warming' && ($('code').textContent || connectedID) && !approved) {
         state('warming', 'Mac 正在准备录音', '已建立局域网直连，正在预热本机千问。');
         arm(95000, 'Mac 的千问未能就绪，请检查语音环境。');
     } else if (msg.type === 'ready' && ($('code').textContent || connectedID) && !approved && !forgetting) {
+        useOffer(msg.stream);
         applyOffer(msg.polish);
         if (!manualTheme && typeof msg.night === 'boolean') setNight(msg.night);
         if (!connectedID && msg.remember) {
@@ -865,23 +996,45 @@ function receive(msg) {
             $('recovery').querySelector('span').textContent = 'Mac 设置已更改，重新发送将只保留原文。';
         }
     } else if (msg.type === 'denied' && !approved) {
-        finish('Mac 已拒绝本次连接。');
+        finish('Mac 已拒绝本次连接。', false, true);
+    } else if (msg.type === 'cancelled' && cancelling && msg.attempt === cancelling.attempt && msg.id === cancelling.id) {
+        useOffer(msg.stream);
+        const note = cancelling.note;
+        cancelling = null;
+        ready(note);
+    } else if (msg.type === 'cancelled' && msg.expired && approved &&
+        ((active?.ended && active.id === msg.id && active.attempt === msg.attempt) ||
+         (requestID === msg.id && retained?.attempt === msg.attempt))) {
+        discard();
+        useOffer(msg.stream);
+        ready('等待松手超时，录音已取消。');
     } else if (approved && requestID && msg.id === requestID) {
         if (msg.type === 'recognizing') {
             state('busy', 'Mac 正在转写');
         } else if (msg.type === 'result') {
             clearTimeout(timeout);
+            if (msg.stream) useOffer(msg.stream);
             const requested = !!retained?.polishID;
-            requestID = retained = null;
+            clearRetained();
+            requestID = null;
             state('ack', msg.originalOnly ? 'Mac 已收到原文' : requested ? 'Mac 已收到，已请求润色' : 'Mac 已收到');
             channel.send(JSON.stringify({type:'received', id:msg.id}));
+            if (streamOffer?.replayOnly) {
+                streamOffer = null;
+                return finish('Mac 已收到这段录音。下一次录音请重新扫码。', false, true);
+            }
             dismiss = setTimeout(() => ready(msg.originalOnly ? 'Mac 设置已更改，本次未润色。' : ''), reduce.matches ? 850 : 1100);
         } else if (msg.type === 'retry') {
             // A retry is safe only after the receiver explicitly rejected this clip.
             clearTimeout(timeout);
             requestID = null;
+            if (msg.stream) useOffer(msg.stream);
+            if (retained?.live && msg.reason === 'busy') return showPending('请先处理 Mac 上的草稿，再重新发送。');
+            if (streamOffer?.replayOnly) return dropPending('Mac 未接收这段录音。');
             if (msg.reason === 'busy' && retained) {
                 state('failed', 'Mac 正在处理上一条', '请先处理 Mac 上的草稿，再重新发送。');
+                $('expiry').textContent = '';
+                $('retry').textContent = '重新发送';
                 $('recovery').querySelector('strong').textContent = 'Mac 正在处理上一条';
                 $('recovery').querySelector('span').textContent = retained.polishID && retained.polishID !== offer?.id
                     ? 'Mac 设置已更改，重新发送将只保留原文。' : '录音暂存在本页，处理完 Mac 上的草稿后可重新发送。';
@@ -894,9 +1047,15 @@ function receive(msg) {
 }
 
 $('retry').onclick = () => {
+    if (retained?.live && !requestID) {
+        if (remaining(retained) <= 0) return dropPending('暂存已过期，录音已清除。');
+        if (closed) { attempts = 0; return reconnect(); }
+        if (approved) resendLive(retained).catch(() => finish('发送中断，请核对 Mac。'));
+        return;
+    }
     if (retained && approved && !requestID) sendFile(retained.blob, retained.mime, retained.polishID).catch(() => finish());
 };
-$('discard').onclick = () => ready('已放弃本次录音。');
+$('discard').onclick = () => dropPending('已放弃本次录音。');
 
 function arm(ms, reason) {
     clearTimeout(timeout);
@@ -915,9 +1074,14 @@ async function connect(current) {
     const invite = invitePattern.exec(location.hash);
     history.replaceState(null, '', location.pathname);
     if (window.top !== window.self) return finish('请在浏览器中直接打开配对网页。');
-    if (!invite) {
+    const ticket = retained?.ticket;
+    if (retained?.live && hasFragment) return finish('请使用原网页重连。');
+    if (!invite && !ticket) {
         const device = hasFragment ? null : await deviceStore().catch(() => null);
         if (current !== generation) return;
+        if (retained?.live && (retained.owner !== device?.id || !validDevice(device))) {
+            return finish('原 Mac 授权已失效，录音已清除。', false, true);
+        }
         if (!validDevice(device)) {
             if (device) deviceStore(old => old?.id === device.id ? null : old).catch(() => {});
             saved = null;
@@ -932,12 +1096,14 @@ async function connect(current) {
         state('connect', '正在重连 Mac', '请保持手机和 Mac 在同一 Wi-Fi 下。');
     }
     if (!isSecureContext || !window.crypto?.subtle || !window.RTCPeerConnection ||
-        !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) {
+        (!window.MediaRecorder && !window.AudioWorkletNode) || !navigator.mediaDevices?.getUserMedia) {
         return finish('需要支持网页录音和 WebRTC 的安全环境。请用 Safari 或 Chrome 扫码。');
     }
+    await prepareAudio();
+    if (current !== generation) return;
     const returning = !invite;
-    const room = returning ? connectedID : invite[1];
-    const key = returning ? saved.key : await importVoiceKey(invite[2]);
+    const room = returning ? ticket?.id || connectedID : invite[1];
+    const key = ticket ? await importVoiceKey(ticket.secret) : returning ? saved.key : await importVoiceKey(invite[2]);
     if (current !== generation) return;
     // Never accept a signaling address supplied by the QR, URL parameters or another frame.
     const local = location.protocol === 'http:' && location.hostname === '127.0.0.1';
@@ -1066,9 +1232,217 @@ const curves = [];
     cup.style.opacity=String(Math.max(0,1-1.8*k));
   }
 
+// The attempt changes on a manual resend. The utterance ID survives reconnects.
+function liveControl(item, type, extra = {}) {
+    channel.send(JSON.stringify({type, id:item.id, attempt:item.attempt, ...extra}));
+}
+
+function pcmPacket(item, pcm, offset) {
+    const frame = new Uint8Array(20 + pcm.byteLength);
+    frame.set(item.tag);
+    new DataView(frame.buffer).setUint32(16, offset, true);
+    frame.set(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength), 20);
+    channel.send(frame);
+}
+
+function startLive(item, replay) {
+    item.attempt = newID();
+    item.tag = Uint8Array.from(item.attempt.match(/../g), x => parseInt(x, 16));
+    liveControl(item, 'live', {polishID:item.polishID, replay});
+    item.opened = true;
+}
+
+function confirmLive(item) {
+    liveControl(item, 'release');
+    item.confirmed = true;
+    requestID = item.id;
+    arm(70000, '等待结果超时，请先查看 Mac 是否已收到。');
+}
+
+async function resendLive(item) {
+    if (retained !== item || !streamOffer || item === active) return;
+    const current = generation;
+    clearInterval(retentionTimer);
+    state('busy', '正在补发录音');
+    startLive(item, true);
+    confirmLive(item);
+    let offset = 0;
+    for (const part of item.parts) {
+        while (current === generation && channel.bufferedAmount > 65536)
+            await new Promise(resolve => setTimeout(resolve, 15));
+        if (current !== generation || requestID !== item.id) return;
+        pcmPacket(item, part, offset);
+        offset += part.length;
+    }
+    liveControl(item, 'seal', {samples:offset});
+}
+
+function finishLive(item) {
+    if (item !== active || !item.ended || !item.send) return;
+    clearTimeout(item.expiry);
+    active = null;
+    retained = {live:true, parts:item.parts, until:item.until, untilTick:item.untilTick, id:item.id,
+                attempt:item.attempt, polishID:item.polishID, owner:item.owner, ticket:item.ticket};
+    if (item.lost) return showPending();
+    state('busy', 'Mac 正在定稿');
+    // The samples, seal and release all use the same ordered channel.
+    // The phone never requests an insert on its own.
+}
+
+function livePacket(item, data) {
+    if (item !== active || item.ended) return;
+    if (data.started) {
+        if (item.started) return;
+        item.id = streamOffer.id || newID();
+        item.owner = connectedID;
+        item.ticket = item.owner ? null : streamOffer.recovery;
+        item.samples = 0;
+        startedRecording(item);
+        try { startLive(item, false); } catch { finish('未能连接 Mac。'); }
+    } else if (data.pcm) {
+        const pcm = data.pcm;
+        if (!item.started || !(pcm instanceof Int16Array) || !pcm.length || pcm.length > 1600 ||
+            item.samples + pcm.length > 960000) return cancel('采音异常，录音已取消。');
+        const offset = item.samples;
+        item.parts.push(pcm);
+        item.samples += pcm.length;
+        item.rms = Math.sqrt(pcm.reduce((sum, x) => sum + x*x, 0) / pcm.length) / 32768;
+        noteSignal(item, item.rms, item.samples / 16);
+        if (!item.lost) {
+            try {
+                if (channel.bufferedAmount > 128*1024) throw Error();
+                pcmPacket(item, pcm, offset);
+            } catch { finish('连接中断。'); }
+        }
+    } else if (data.ended !== undefined) {
+        if (!item.started || data.ended !== item.samples || item.samples < 4160)
+            return cancel('录音太短或已中断，已取消。');
+        if (!item.stopping) {
+            if (item.samples !== 960000) return cancel('采音中断，录音已取消。');
+            showFull(item);
+            endCapture(item);
+        }
+        item.ended = true;
+        release(item);
+        if (!item.lost) {
+            try {
+                if (item.send && !item.confirmed) confirmLive(item);
+                liveControl(item, 'seal', {samples:item.samples});
+            } catch { return finish('连接中断。'); }
+        }
+        finishLive(item);
+    }
+}
+
+function unavailable(item) {
+    if (item !== active) return;
+    if (item.started) return cancel('采音中断，录音已取消。');
+    audioContext?.close().catch(() => {});
+    audioContext = null;
+    if (!window.MediaRecorder) return finish('此浏览器无法录音，请使用 Safari 或 Chrome 重新扫码。', false, true);
+    cancel('实时采音不可用，再次按住将整段发送。');
+}
+
+function waitingForClock(item) {
+    if (!item.live || item.started || audioContext?.state !== 'suspended') return false;
+    tapNeeded = true;
+    cancel(recordingHint());
+    return true;
+}
+
+// A long touch may never activate Web Audio on mobile Safari. A short tap
+// can unlock its clock. This path must never request or open the microphone.
+async function enableClock() {
+    const ctx = audioContext;
+    if (!ctx || !streamOffer || active || document.body.dataset.phase !== 'ready') return;
+    let timer;
+    try {
+        await Promise.race([ctx.resume(), new Promise((_, reject) => { timer = setTimeout(reject, 2400); })]);
+        if (ctx !== audioContext || active || ctx.state !== 'running') return;
+        const prompted = tapNeeded;
+        tapNeeded = false;
+        ctx.suspend().catch(() => {});
+        if (prompted && document.body.dataset.phase === 'ready') ready();
+    } catch {
+        if (ctx !== audioContext || !tapNeeded || active || document.body.dataset.phase !== 'ready') return;
+        ctx.close().catch(() => {});
+        audioContext = null;
+        tapNeeded = false;
+        if (!window.MediaRecorder) return finish('此浏览器无法录音，请使用 Safari 或 Chrome 重新扫码。', false, true);
+        ready('实时采音不可用，再次按住将整段发送。');
+    } finally { clearTimeout(timer); }
+}
+
+function attachWorklet(item) {
+    const ctx = audioContext;
+    // A newly granted microphone can also make the context usable.
+    if (ctx.state === 'suspended') ctx.resume().catch(() => unavailable(item));
+    // A phone can suspend the render clock while leaving the track live.
+    // Resuming across that gap would falsely claim a complete recording.
+    item.clockChanged = () => {
+        if (active === item && item.started && !item.stopping && ctx.state !== 'running')
+            cancel('采音中断，录音已取消。');
+    };
+    ctx.addEventListener('statechange', item.clockChanged);
+    item.source = ctx.createMediaStreamSource(item.stream);
+    const node = item.node = new AudioWorkletNode(ctx, 'cupstring-pcm-v1', {
+        numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1],
+        channelCount:1, channelCountMode:'explicit'
+    });
+    node.port.onmessage = e => livePacket(item, e.data);
+    node.onprocessorerror = () => unavailable(item);
+    item.source.connect(node);
+    node.connect(ctx.destination); // Silent output keeps the WebKit render clock running.
+    item.firstTimer = setTimeout(() => {
+        if (item === active && !item.started && !waitingForClock(item)) unavailable(item);
+    }, 3000);
+}
+
+function showFull(item) {
+    $('timer').textContent = '01:00';
+    phone.setAttribute('data-full', '');
+    paintZone(item);
+}
+
+function startedRecording(item) {
+    clearTimeout(item.firstTimer);
+    item.started = performance.now();
+    const bounds = phone.getBoundingClientRect();
+    const rise = item.pointer === 'key' ? 0 :
+        Math.max(0, Math.min(bounds.height * .279, bounds.height * .815 - (item.y - bounds.top)));
+    phone.style.setProperty('--rise', rise + 'px');
+    phone.toggleAttribute('data-high', rise > bounds.height * .12);
+    $('timer').textContent = '00:00';
+    state('recording', '正在录音', '松手发送，左上滑取消。');
+    paintZone(item);
+    meter(item);
+    function tick() {
+        if (item !== active || item.stopping) return;
+        const secs = Math.floor((performance.now() - item.started) / 1000);
+        $('timer').textContent = secs >= 60 ? '01:00' : '00:' + String(secs).padStart(2,'0');
+        if (secs >= 60) {
+            showFull(item);
+            return endCapture(item);
+        }
+        item.timer = setTimeout(tick, 150);
+    }
+    tick();
+}
+
+function noteSignal(item, rms, ms) {
+    // Warn on continuous digital silence, never on a pause or quiet speech.
+    // Live PCM arrives even when Reduce Motion stops the animation clock.
+    if (rms > 0) item.hasInput = true;
+    const silent = !item.hasInput && ms >= 2500;
+    if (silent !== !!item.silent) {
+        item.silent = silent;
+        paintZone(item);
+    }
+}
+
 function meter(item) {
     let analyzer, samples, last = -100, level = .5;
-    if (!reduce.matches && window.AudioContext && item.stream.clone) {
+    if (!item.live && !reduce.matches && window.AudioContext && item.stream.clone) {
         try {
             const ctx = item.audio = new AudioContext();
             ctx.resume().then(() => {
@@ -1090,17 +1464,10 @@ function meter(item) {
         if (t - last >= 32 || reduce.matches) {
             const ms = Math.max(0, t - item.started);
             last = t;
-            if (analyzer && !reduce.matches) {
-                analyzer.getFloatTimeDomainData(samples);
-                const rms = Math.sqrt(samples.reduce((sum, n) => sum + n*n, 0) / samples.length);
-                // Digital silence is different from a quiet voice. Warn only
-                // when the whole take has been silent, never during a pause.
-                if (rms > 0) item.hasInput = true;
-                const silent = !item.hasInput && ms >= 2500;
-                if (silent !== !!item.silent) {
-                    item.silent = silent;
-                    paintZone(item);
-                }
+            if ((analyzer || item.live) && !reduce.matches) {
+                analyzer?.getFloatTimeDomainData(samples);
+                const rms = item.live ? item.rms || 0 : Math.sqrt(samples.reduce((sum, n) => sum + n*n, 0) / samples.length);
+                if (!item.live) noteSignal(item, rms, ms);
                 const power = Math.min(1, Math.sqrt(rms * 24));
                 level += (power - level) * (power > level ? .55 : .19);
             }
@@ -1119,13 +1486,15 @@ function direction(item) {
 function paintZone(item) {
     phone.dataset.zone = document.body.dataset.zone = item.zone;
     if (!item.started) return;
-    const label = item.zone === 'cancel' ? '松手取消' : '松手发送';
+    const label = item.zone === 'cancel' ? '松手取消' : item.lost ? '松手暂存' : item.live ? '松手确认' : '松手发送';
     const full = phone.hasAttribute('data-full');
     $('label').textContent = label;
     const warning = item.silent && !full && item.zone === 'rest' ? '暂未检测到声音' : '';
-    $('decision').textContent = item.zone !== 'rest' ? label : full ? '已录满，松手发送' : warning;
+    $('decision').textContent = item.zone !== 'rest' ? label : full ? '已录满，' + label :
+        item.lost ? '已断开，松手暂存' : warning;
+    if (item.lost) { statusLine.textContent = $('decision').textContent; return; }
     statusLine.textContent = warning || (full ? '已录满 60 秒，' + label :
-        item.zone === 'rest' ? '正在录音，松手发送，左上滑取消。' : label);
+        item.zone === 'rest' ? '正在录音，' + label + '，左上滑取消。' : label);
     if (reduce.matches || full) paint(1, .55, direction(item));
 }
 
@@ -1154,6 +1523,19 @@ function move(item, x, y) {
 }
 
 function release(item) {
+    clearTimeout(item.firstTimer);
+    if (item.live) {
+        if (item.clockChanged) audioContext?.removeEventListener('statechange', item.clockChanged);
+        item.source?.disconnect();
+        if (item.node) {
+            item.node.port.onmessage = item.node.onprocessorerror = null;
+            if (!item.ended) item.node.port.postMessage('cancel');
+            item.node.port.close();
+            item.node.disconnect();
+            item.node = null;
+        }
+        if (item === active) audioContext?.suspend().catch(() => {});
+    }
     clearTimeout(item.timer);
     clearTimeout(item.delay);
     clearTimeout(item.releaseTimer);
@@ -1161,7 +1543,7 @@ function release(item) {
     item.analysis?.getTracks().forEach(track => track.stop());
     if (item.audio) item.audio.close().catch(() => {});
     item.source = item.audio = item.analysis = null;
-    item.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
+    item.stream?.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop(); });
 }
 
 function discard() {
@@ -1175,7 +1557,18 @@ function discard() {
 }
 
 function cancel(note = '已取消，录音未发送。') {
+    const item = active;
+    if (item?.live && item.opened && !closed) {
+        if (item.confirmed) return finish('录音中断，请核对 Mac。', false, true);
+        cancelling = {id:item.id, attempt:item.attempt, note:note.includes('未发送') ? '本次录音已取消。' : note};
+        try { liveControl(item, 'cancel'); } catch { return finish('本次录音已取消。', false, true); }
+        discard();
+        state('leave', '本次录音已取消。');
+        arm(7000, '未收到取消回执。本次录音不会填入。');
+        return;
+    }
     discard();
+    if (item?.lost) return state('closed', '已取消本次录音', '连接已中断。');
     if (closed || !approved || requestID) return;
     if (document.body.dataset.phase === 'recording' && !reduce.matches) {
         state('leave', note);
@@ -1196,14 +1589,20 @@ function flush(item) {
 function endCapture(item) {
     if (item.stopping || item !== active) return;
     item.stopping = true;
-    if (item.recorder?.state !== 'recording') return cancel('录音中断，未发送。');
     clearTimeout(item.timer);
     cancelAnimationFrame(item.animation);
-    try { item.recorder.stop(); } catch { return cancel('录音中断，未发送。'); }
-    // Let the encoder flush its final packet before releasing its source.
-    // A browser that loses the stop event must still relinquish the mic.
-    item.releaseTimer = setTimeout(() => release(item), 450);
-    // At the 60s cap, turn off the microphone. Never upload without release.
+    if (item.live) {
+        item.node.port.postMessage('finish');
+        item.releaseTimer = setTimeout(() => {
+            if (item === active) cancel('采音中断，已取消。');
+        }, 900);
+    } else {
+        if (item.recorder?.state !== 'recording') return cancel('录音中断，未发送。');
+        try { item.recorder.stop(); } catch { return cancel('录音中断，未发送。'); }
+        item.releaseTimer = setTimeout(() => release(item), 450);
+    }
+    // At the cap, turn off the microphone. Never confirm without release.
+    item.confirmBy = performance.now() + 30000;
     item.expiry = setTimeout(() => {
         if (item === active) cancel('等待松手超时，已取消。');
     }, 30000);
@@ -1217,6 +1616,14 @@ async function record(item) {
             channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false
         }, video: false});
         if (item !== active || closed || document.hidden) { release(item); return; }
+        if (item.live) {
+            const track = item.stream.getAudioTracks()[0];
+            track.onended = track.onmute = () => {
+                if (item === active && !item.stopping) cancel('麦克风已中断，已取消。');
+            };
+            try { attachWorklet(item); } catch { unavailable(item); }
+            return;
+        }
         const mimeType = ['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus']
             .find(type => MediaRecorder.isTypeSupported(type));
         if (!mimeType) return cancel('浏览器缺少支持的录音编码，请用 Safari 或 Chrome。');
@@ -1237,28 +1644,7 @@ async function record(item) {
             if (item === active && !item.stopping) cancel('麦克风已中断，未发送。');
         };
         rec.start(1000);
-        item.started = performance.now();
-        const bounds = phone.getBoundingClientRect();
-        const rise = item.pointer === 'key' ? 0 :
-            Math.max(0, Math.min(bounds.height * .279, bounds.height * .815 - (item.y - bounds.top)));
-        phone.style.setProperty('--rise', rise + 'px');
-        phone.toggleAttribute('data-high', rise > bounds.height * .12);
-        $('timer').textContent = '00:00';
-        state('recording', '正在录音', '松手发送，左上滑取消。');
-        paintZone(item);
-        meter(item);
-        function tick() {
-            if (item !== active || item.stopping) return;
-            const secs = Math.floor((performance.now() - item.started) / 1000);
-            $('timer').textContent = secs >= 60 ? '01:00' : '00:' + String(secs).padStart(2,'0');
-            if (secs >= 60) {
-                phone.setAttribute('data-full', '');
-                paintZone(item);
-                return endCapture(item);
-            }
-            item.timer = setTimeout(tick, 150);
-        }
-        tick();
+        startedRecording(item);
     } catch {
         if (item === active) cancel('无法启用麦克风，请检查浏览器权限后再试。');
     }
@@ -1266,26 +1652,45 @@ async function record(item) {
 
 function begin(pointer, x, y) {
     if (document.body.dataset.phase !== 'ready' || closed || !approved || requestID || active || document.hidden || $('privacy').open) return;
+    if (tapNeeded && streamOffer && audioContext) return;
     // Freeze the choice on press. A later settings change can only narrow it.
     const item = {pointer, x, y, parts:[], zone:'rest', polishID: preferPolish ? offer?.id : undefined};
+    item.live = !!(streamOffer && audioContext);
     active = item;
+    if (item.live) audioContext.resume().catch(() => unavailable(item));
     item.delay = setTimeout(() => record(item), 160);
 }
 
 function lift(item) {
     if (item !== active || item.send) return;
     if (item.zone === 'cancel') return cancel();
+    if (item.confirmBy && performance.now() >= item.confirmBy) return cancel('等待松手超时，录音已取消。');
+    if (document.body.dataset.phase === 'request' && waitingForClock(item)) return;
     if (!item.started) return cancel(document.body.dataset.phase === 'request'
         ? '允许麦克风后，请再按住说话。' : '按住再说，松手发送。');
     if (performance.now() - item.started < 260) return cancel('录音太短，未发送。');
     item.send = true;
     document.body.dataset.zone = 'rest';
+    if (item.live) {
+        item.until = Date.now() + 120000;
+        item.untilTick = performance.now() + 120000;
+        if (!item.lost && item.samples >= 4160) {
+            try { confirmLive(item); } catch { finish('发送中断。'); }
+        }
+        if (active !== item) return;
+        state('busy', item.lost ? '正在暂存录音' : 'Mac 正在定稿');
+        endCapture(item);
+        return finishLive(item);
+    }
     state('busy', '正在整理录音', '正在关闭麦克风。');
     endCapture(item);
     flush(item);
 }
 
 action.addEventListener('contextmenu', e => e.preventDefault());
+action.addEventListener('click', e => {
+    if (e.isTrusted && (tapNeeded || audioContext?.state === 'suspended')) enableClock();
+});
 action.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0 || active) return;
     e.preventDefault();
@@ -1320,6 +1725,7 @@ action.addEventListener('keydown', e => {
     }
     if (!['Space','Enter'].includes(e.code)) return;
     e.preventDefault();
+    if (!e.repeat && tapNeeded && streamOffer && audioContext) return enableClock();
     if (!e.repeat) begin('key',0,0);
 });
 window.addEventListener('keyup', e => {
@@ -1336,8 +1742,16 @@ document.addEventListener('visibilitychange', () => {
     if (active) cancel('切到后台，录音已取消，未发送。');
     background();
 });
-window.addEventListener('pagehide', () => finish(null, !!connectedID));
+window.addEventListener('pagehide', () => {
+    leave();
+    discard();
+    if (retained?.live) dropPending('页面关闭，录音已清除。');
+    finish(null, !!connectedID, true);
+});
 window.addEventListener('pageshow', e => { if (e.persisted) foreground(); });
+window.addEventListener('offline', () => {
+    if (active?.live && !active.confirmed && !closed) finish('网络连接中断。', true);
+});
 window.addEventListener('online', () => { if (closed && resumeOnShow) foreground(); });
 window.addEventListener('hashchange', () => {
     // A camera scan can reuse this document and only change the fragment.
